@@ -2,7 +2,8 @@ import React from 'react';
 import { ArrowDownLeft, ArrowUpRight, Clock, AlertCircle, AlertTriangle, CheckCircle } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.tsx';
 
-interface DocumentStatsBarProps {
+export interface DocumentStatsBarProps {
+  compact?: boolean;
   stats: {
     totalIncoming?: number;
     totalOutgoing?: number;
@@ -20,6 +21,7 @@ interface DocumentStatsBarProps {
 
 export const DocumentStatsBar: React.FC<DocumentStatsBarProps> = ({
   stats,
+  compact,
   currentFilter,
   onSelectFilter,
 }) => {
@@ -101,6 +103,16 @@ export const DocumentStatsBar: React.FC<DocumentStatsBarProps> = ({
     if (currentFilter.startsWith('docs_internal_')) return card.id === currentFilter;
     return true;
   });
+
+  if (compact) return (
+    <div className="register-stats">
+      {visibleCards.map(card => (
+        <button type="button" key={card.id} onClick={() => onSelectFilter(card.id)}>
+          <span>{card.label}</span><strong>{card.value}</strong>{card.subtext && <small>{card.subtext}</small>}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="contract-stats-bar document-stats-bar">
