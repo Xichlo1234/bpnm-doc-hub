@@ -289,6 +289,7 @@ export class MemoryStore {
       this.db = db;
       if (!this.loaded) {
         if (!(await hasLegacyImport(db))) {
+          requests.extendLease();
           const legacy = legacySource === 'd1' ? await readLegacyD1Dataset(db) : readLegacyJsonDataset();
           this.assertActive();
           await importLegacyDataset(db, withSeedDefaults(legacy), legacy ? legacySource : 'seed');
@@ -324,6 +325,7 @@ export class MemoryStore {
     const marker = () => db.prepare("SELECT 1 FROM meta WHERE key = 'partner_code_keys_ready'").first();
     if (await marker()) return;
     this.assertActive();
+    requests.extendLease();
     try {
       // The marker, all canonical keys, and the dataset version guard are atomic. During a
       // concurrent first start, only the isolate whose snapshot is still current may backfill.
@@ -344,6 +346,7 @@ export class MemoryStore {
   private async ensureNumberRegistry(db: SqlDatabase) {
     if (await hasNumberBackfill(db)) return;
     this.assertActive();
+    requests.extendLease();
     const entries: NumberEntry[] = [];
     const owners = new Map<string, string[]>();
     const byAge = (a: any, b: any) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id));
@@ -1624,28 +1627,47 @@ function waitForStore(ms: number): Promise<void> {
 
 export class StoreLeaseExpiredError extends Error {}
 
+const MAX_REQUEST_LEASE_MS = 60_000;
+
+interface StoreOwner {
+  cache: MemoryStore;
+  done: Promise<void>;
+  startedAt: number;
+  expiresAt: number;
+}
+
 /** Serialize use of each cache. An expired owner keeps its old instance across all its awaits. */
 export class RequestStores {
-  private readonly scope = new AsyncLocalStorage<MemoryStore>();
+  private readonly scope = new AsyncLocalStorage<StoreOwner>();
   private cache = new MemoryStore();
-  private owner: { done: Promise<void>; expiresAt: number } | null = null;
+  private owner: StoreOwner | null = null;
 
   constructor(private readonly leaseMs = 10_000) {}
 
   get current(): MemoryStore {
-    return this.scope.getStore() ?? this.cache;
+    return this.scope.getStore()?.cache ?? this.cache;
+  }
+
+  /** Request a total duration from acquisition. Repeated calls cannot move the ceiling. */
+  extendLease(ms = MAX_REQUEST_LEASE_MS): void {
+    const owner = this.scope.getStore();
+    if (!owner || this.owner !== owner || !Number.isFinite(ms)) return;
+    owner.expiresAt = Math.max(owner.expiresAt, owner.startedAt + Math.min(ms, MAX_REQUEST_LEASE_MS));
   }
 
   async runRequest<T>(fn: () => Promise<T>): Promise<T> {
     while (this.owner) {
       const observed = this.owner;
-      const remaining = observed.expiresAt - Date.now();
+      const deadline = observed.expiresAt;
+      const remaining = deadline - Date.now();
       let reason = 'lease expired';
       if (remaining > 0) {
         let timer!: ReturnType<typeof setTimeout>;
         const timeout = new Promise<void>((resolve) => { timer = setTimeout(resolve, remaining); });
         try {
           await Promise.race([observed.done, timeout]);
+          // A waiter may have armed its timer before the route requested more time.
+          if (deadline !== observed.expiresAt) continue;
         } catch {
           // The owner only resolves done. Workerd can reject the wait when its request ends.
           reason = 'owner request ended';
@@ -1664,9 +1686,11 @@ export class RequestStores {
     const owned = this.cache;
     let release!: () => void;
     const done = new Promise<void>((resolve) => { release = resolve; });
-    this.owner = { done, expiresAt: Date.now() + this.leaseMs };
+    const startedAt = Date.now();
+    const owner = { cache: owned, done, startedAt, expiresAt: startedAt + Math.min(this.leaseMs, MAX_REQUEST_LEASE_MS) };
+    this.owner = owner;
     try {
-      return await this.scope.run(owned, fn);
+      return await this.scope.run(owner, fn);
     } catch (error) {
       if (owned.discardPending()) owned.retire();
       throw error;

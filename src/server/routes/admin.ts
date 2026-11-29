@@ -6,7 +6,7 @@ import { UPLOADS_DIR } from '../utils/fileStorage.ts';
 import { referencedFileKeys } from '../utils/attachments.ts';
 import { processCleanup, listCleanup, cleanupCounts, type CleanupStatus } from '../utils/storageCleanup.ts';
 import { getAuthUser } from './auth.ts';
-import { store } from '../db/store.ts';
+import { requests, store } from '../db/store.ts';
 import { numberRegisterStatements } from '../db/repository.ts';
 
 export const adminRouter = new Hono();
@@ -49,6 +49,7 @@ async function listStoredObjects(env: any): Promise<StoredObject[]> {
  * Nothing is deleted; orphans are listed for an admin to review.
  */
 adminRouter.get('/storage-check', async (c) => {
+  requests.extendLease();
   const db = await getDatabase(c.env);
   const env = c.env as any;
   const stored = await listStoredObjects(env);
@@ -106,6 +107,7 @@ adminRouter.get('/storage-cleanup', async (c) => {
 
 // POST /api/admin/storage-cleanup — retries pending deletions (re-checking references first)
 adminRouter.post('/storage-cleanup', async (c) => {
+  requests.extendLease();
   const db = await getDatabase(c.env);
   const processed = await processCleanup(db, c.env);
   const result = { ...processed, remaining: await cleanupCounts(db) };
@@ -131,6 +133,7 @@ adminRouter.post('/storage-cleanup', async (c) => {
  * or re-assigned: conflicts are only reported for manual review.
  */
 adminRouter.post('/number-registry/reconcile', async (c) => {
+  requests.extendLease();
   const db = await getDatabase(c.env);
   const apply = c.req.query('apply') === '1';
   const report = store.numberRegistryReport();

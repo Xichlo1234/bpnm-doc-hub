@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getDatabase, type SqlDatabase } from '../src/server/db/database';
 import { MemoryStore, requests, RequestStores, store, StoreLeaseExpiredError } from '../src/server/db/store';
+import { app } from '../src/server';
+import { adminToken } from './setup';
 
 function gate() {
   let open!: () => void;
@@ -14,7 +16,7 @@ const ended = new Error('This promise was created by a request that has since en
 afterEach(() => vi.useRealTimers());
 
 describe('runRequest', () => {
-  it('immediately replaces an abandoned cache when workerd rejects the completion signal', async () => {
+  it('immediately replaces an extended lease when workerd rejects the completion signal', async () => {
     const pool = new RequestStores();
     const db = await getDatabase();
     const abandoned = pool.current;
@@ -23,6 +25,7 @@ describe('runRequest', () => {
     const stalled = gate();
     vi.useFakeTimers();
     const first = pool.runRequest(async () => {
+      pool.extendLease(60_000);
       abandoned.updateDocument(doc.id, { title: 'uncommitted' });
       await stalled.wait;
     });
@@ -39,6 +42,82 @@ describe('runRequest', () => {
     expect(vi.getTimerCount()).toBe(0);
     stalled.open();
     await first;
+  });
+
+  it('honors a longer lease for both an existing waiter and one arriving at 11 seconds', async () => {
+    const pool = new RequestStores();
+    const db = await getDatabase();
+    const cache = pool.current;
+    await cache.sync(db, 'json');
+    const doc = cache.getDocuments()[0];
+    const extend = gate();
+    const finish = gate();
+    vi.useFakeTimers();
+    const first = pool.runRequest(async () => {
+      await extend.wait;
+      pool.extendLease(60_000);
+      cache.updateDocument(doc.id, { title: 'long commit' });
+      await finish.wait;
+      await cache.flush(db);
+    });
+    let readers = 0;
+    const read = async () => {
+      expect(pool.current).toBe(cache);
+      readers++;
+    };
+    const early = pool.runRequest(read);
+    extend.open();
+    await vi.advanceTimersByTimeAsync(11_000);
+    const late = pool.runRequest(read);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(readers).toBe(0);
+    finish.open();
+    await Promise.all([first, early, late]);
+    expect(readers).toBe(2);
+    expect(await db.prepare('SELECT title FROM documents WHERE id = ?').bind(doc.id).first()).toMatchObject({ title: 'long commit' });
+  });
+
+  it('caps repeated extensions at 60 seconds from acquisition', async () => {
+    const pool = new RequestStores();
+    const again = gate();
+    vi.useFakeTimers();
+    void pool.runRequest(async () => {
+      pool.extendLease(120_000);
+      await again.wait;
+      pool.extendLease(120_000);
+      await gate().wait;
+    });
+    let entered = false;
+    const waiter = pool.runRequest(async () => { entered = true; });
+    await vi.advanceTimersByTimeAsync(59_999);
+    again.open();
+    expect(entered).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await waiter;
+    expect(entered).toBe(true);
+  });
+
+  it('ignores an extension requested by a replaced owner', async () => {
+    const pool = new RequestStores();
+    const resume = gate();
+    const finish = gate();
+    vi.useFakeTimers();
+    const first = pool.runRequest(async () => {
+      await resume.wait;
+      pool.extendLease();
+    });
+    const second = pool.runRequest(() => finish.wait);
+    await vi.advanceTimersByTimeAsync(10_000);
+    resume.open();
+    await first;
+    let entered = false;
+    const third = pool.runRequest(async () => { entered = true; });
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(entered).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await third;
+    finish.open();
+    await second;
   });
 
   it.each([false, true])('reuses a clean cache after a handler finishes (throws: %s)', async (throws) => {
@@ -160,6 +239,56 @@ function holdFirstBatch(db: SqlDatabase) {
   };
   return { delayed, entered, release };
 }
+
+it('commits every bulk-import row while another API request waits beyond the default lease', async () => {
+  const rows = Array.from({ length: 5_000 }, (_, i) => ({
+    doc_type: 'internal', document_number: 'LEASE-IMPORT-' + i, title: 'Import ' + i, issue_date: '2026-01-01',
+  }));
+  const token = await adminToken();
+  const db = await getDatabase();
+  const beforeCommit = gate();
+  const finish = gate();
+  const persist = MemoryStore.prototype.persistAsync;
+  const paused = vi.spyOn(MemoryStore.prototype, 'persistAsync').mockImplementationOnce(async function (this: MemoryStore) {
+    beforeCommit.open();
+    await finish.wait;
+    await persist.call(this);
+  });
+  // Distinct generated record IDs even when all rows are staged in the same clock tick.
+  let sequence = 0;
+  const random = vi.spyOn(Math, 'random').mockImplementation(() => (++sequence + 0.5) / 36 ** 4);
+  vi.useFakeTimers();
+  try {
+    const importing = app.fetch(new Request('http://localhost/api/documents/bulk-import', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rows }),
+    }));
+    await beforeCommit.wait;
+    const runRequest = vi.spyOn(requests, 'runRequest');
+    let answered = false;
+    const polling = Promise.resolve(app.fetch(new Request('http://localhost/api/notifications', {
+      headers: { Authorization: 'Bearer ' + token },
+    }))).then(response => { answered = true; return response; });
+    try {
+      await vi.waitFor(() => expect(runRequest).toHaveBeenCalled());
+      await vi.advanceTimersByTimeAsync(11_000);
+      expect(answered).toBe(false);
+    } finally {
+      runRequest.mockRestore();
+      finish.open();
+    }
+    const [imported, notifications] = await Promise.all([importing, polling]);
+    expect(notifications.status).toBe(200);
+    expect(imported.status).toBe(200);
+    expect(await imported.json()).toMatchObject({ added: rows.length });
+    const saved = await db.prepare("SELECT document_number FROM documents WHERE document_number LIKE 'LEASE-IMPORT-%'").all();
+    expect(saved.results.map(row => row.document_number).sort()).toEqual(rows.map(row => row.document_number).sort());
+  } finally {
+    finish.open();
+    random.mockRestore();
+    paused.mockRestore();
+  }
+}, 90_000);
 
 describe('sync/flush database lock', () => {
   it.each([false, true])('serializes database operations, including after a rejection (%s)', async (fail) => {

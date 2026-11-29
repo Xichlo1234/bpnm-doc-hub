@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { store } from '../db/store.ts';
+import { requests, store } from '../db/store.ts';
 import { getDatabase } from '../db/database.ts';
 import { requireAdmin, getAuthUser } from './auth.ts';
 import { previewImport, previewFingerprint, rowsToCommit, importBatchStatement, listImportBatches, type ImportKind } from '../utils/importer.ts';
@@ -20,6 +20,7 @@ function listInvalid(c: Context, kind: ImportKind) {
 /** POST .../import/preview — validates and classifies rows; writes nothing. */
 export function importPreviewHandler(kind: ImportKind) {
   return async (c: Context) => {
+    requests.extendLease();
     const rows = readRows(await c.req.json().catch(() => null), kind);
     if (!rows) return listInvalid(c, kind);
     const preview = previewImport(kind, rows);
@@ -33,6 +34,7 @@ export function importPreviewHandler(kind: ImportKind) {
  */
 export function importCommitHandler(kind: ImportKind) {
   return async (c: Context) => {
+    requests.extendLease();
     const body = await c.req.json().catch(() => null);
     const rows = readRows(body, kind);
     if (!rows) return listInvalid(c, kind);

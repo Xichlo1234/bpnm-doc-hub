@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { store } from '../db/store.ts';
+import { requests, store } from '../db/store.ts';
 import { getAuthUser, requireAdmin } from './auth.ts';
 import { canReadDocument, canReadContract, isAdmin } from '../utils/access.ts';
 import type { NotificationRecord } from '../types.ts';
@@ -61,6 +61,7 @@ notificationsRouter.post('/read-all', async (c) => {
  * dry run that only reports what would change.
  */
 notificationsRouter.post('/assign-legacy', requireAdmin, async (c) => {
+  requests.extendLease();
   const apply = c.req.query('apply') === '1';
   const legacy = store.getNotifications().filter((n) => !n.recipient_user_id);
   const assigned: Array<{ id: string; recipient: string | null; user_id: string }> = [];
