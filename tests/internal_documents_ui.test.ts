@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -132,6 +133,30 @@ describe('internal document forms and navigation', () => {
     expect(stats.match(/<button\b/g)).toHaveLength(8);
     expect(stats).toContain('78%');
     expect(stats).toContain(`9 ${translations.vi.completedStatSuffix}`);
+  });
+
+  it.each([
+    ['docs_incoming', 'incoming', 'docIncomingNumberCol'],
+    ['docs_outgoing', 'outgoing', 'docOutgoingNumberCol'],
+    ['docs_internal', 'internal_incoming', 'docNumberCol'],
+    ['docs_all', 'incoming', 'docNumberCol'],
+  ] as const)('puts the row index before the number and title on mobile in %s', (currentFilter, doc_type, numberLabel) => {
+    language = 'vi';
+    const doc = { id: 'one', document_number: 'CV-001', title: 'Test', doc_type } as DocumentRecord;
+    const html = renderToStaticMarkup(createElement(DocumentTableView, {
+      currentFilter, documents: [doc], stats: null, countFor: () => 1, onSelectFilter: vi.fn(),
+      onOpenCreate: vi.fn(), onDeleteDocument: vi.fn(), onSelectDocument: vi.fn(),
+    }));
+    // CSS promotes these cells as one group, preserving their DOM order within each row.
+    const styles = readFileSync(new URL('../src/client/styles/theme-kim-tho.css', import.meta.url), 'utf8');
+    const mobile = styles.split('@media (max-width: 720px)')[1];
+    expect(mobile).toMatch(/:is\(\.register-index, \.register-number, \.register-title\)\s*\{\s*order: -1;/);
+    const leadingCells = [...html.matchAll(/<t[hd] class="register-(?:index|number|title)"[^>]*>(.*?)<\/t[hd]>/gs)]
+      .map(match => match[1].replace(/<[^>]+>/g, ''));
+    expect(leadingCells).toEqual([
+      translations.vi.stt, translations.vi[numberLabel], translations.vi.docTitleCol,
+      '1', doc.document_number, doc.title,
+    ]);
   });
 
   it('keeps legacy and directional registers reachable in combined, exact and archived lists', () => {

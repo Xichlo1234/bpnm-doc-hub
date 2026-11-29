@@ -1053,9 +1053,9 @@ progress {
   .register-filter-panel { left: 10px; width: auto; max-width: none; }
   .document-register .register-footer-hints { display: none; }
 
-  /* Số hiệu và trích yếu xuất hiện trước. Vuốt ngang để đọc các cột còn lại. */
-  .document-register .excel-table { width: max-content; }
-  .document-register .excel-table thead { position: sticky; top: 0; z-index: 1; }
+  /* Ba cột đầu giữ thứ tự trong HTML: STT, số hiệu, trích yếu. */
+  .document-register .excel-table { --register-index-width: 2.25rem; width: max-content; }
+  .document-register .excel-table thead { position: sticky; top: 0; z-index: 2; }
   .document-register .excel-table tr { display: flex; }
   .document-register .excel-table :is(td, th) {
     display: flex;
@@ -1063,8 +1063,25 @@ progress {
     flex: 0 0 9rem;
     min-width: 0;
   }
-  .document-register .excel-table .register-number { order: -2; flex-basis: 8.8rem; }
-  .document-register .excel-table .register-title { order: -1; flex-basis: 13.5rem; min-width: 0 !important; }
+  .document-register .excel-table :is(.register-index, .register-number, .register-title) { order: -1; }
+  .document-register .excel-table .register-index {
+    flex-basis: var(--register-index-width);
+    padding-inline: 3px;
+    justify-content: center;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+  .document-register .excel-table .register-number {
+    flex-basis: 8.8rem;
+    position: sticky;
+    left: var(--register-index-width);
+    z-index: 1;
+    border-right-color: var(--border-strong);
+  }
+  .document-register .register-number .mono-code { overflow: hidden; text-overflow: ellipsis; }
+  .document-register .excel-table thead :is(.register-index, .register-number) { z-index: 21; }
+  .document-register .excel-table .register-title { flex-basis: 13.5rem; min-width: 0 !important; }
   .document-register .excel-table td.register-title { display: block; }
   .document-register .excel-table .table-title { -webkit-line-clamp: 2; }
   .document-register .table-row-hover { min-height: 42px; }
