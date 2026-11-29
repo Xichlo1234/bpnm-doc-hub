@@ -476,7 +476,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
           <table className="excel-table">
             <thead>
               <tr>
-                <th style={{ width: 48, textAlign: 'center' }}>{t.stt}</th>
+                <th className="register-index" style={{ width: 48, textAlign: 'center' }}>{t.stt}</th>
                 <th className="register-number" style={{ width: 125 }}>{t.docIncomingNumberCol}</th>
                 <th style={{ width: 95 }}>{t.docIncomingDateCol}</th>
                 <th style={{ width: 140 }}>{t.docOriginalNumberCol}</th>
@@ -512,7 +512,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                     style={{ cursor: 'pointer' }}
                   >
                     {/* 1. STT */}
-                    <td style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
+                    <td className="register-index" style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
                       {index + 1}
                     </td>
 
@@ -629,7 +629,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
           <table className="excel-table">
             <thead>
               <tr>
-                <th style={{ width: 48, textAlign: 'center' }}>{t.stt}</th>
+                <th className="register-index" style={{ width: 48, textAlign: 'center' }}>{t.stt}</th>
                 <th className="register-number" style={{ width: 150 }}>{t.docOutgoingNumberCol}</th>
                 <th style={{ width: 100 }}>{t.docOutgoingDateCol}</th>
                 <th style={{ width: 105 }}>{t.docTypeCol}</th>
@@ -663,7 +663,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                     style={{ cursor: 'pointer' }}
                   >
                     {/* 1. STT */}
-                    <td style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
+                    <td className="register-index" style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
                       {index + 1}
                     </td>
 
@@ -770,7 +770,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
           <table className="excel-table">
             <thead>
               <tr>
-                <th style={{ width: 48, textAlign: 'center' }}>{t.stt}</th>
+                <th className="register-index" style={{ width: 48, textAlign: 'center' }}>{t.stt}</th>
                 <th style={{ width: 95, textAlign: 'center' }}>{t.docClassificationCol}</th>
                 <th className="register-number" style={{ width: 140 }}>{t.docNumberCol}</th>
                 <th style={{ width: 130 }}>{t.docLinkedNumberCol}</th>
@@ -813,7 +813,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                       style={{ cursor: 'pointer' }}
                     >
                       {/* 1. STT */}
-                      <td style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
+                      <td className="register-index" style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
                         {index + 1}
                       </td>
 
