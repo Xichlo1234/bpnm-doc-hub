@@ -78,6 +78,7 @@ export const SERVER_ERROR_KEYS: Record<string, TranslationKey> = {
   MAINTENANCE: 'srvMaintenance',
   LOGIN_RETRY: 'srvLoginRetry',
   COMMIT_OUTCOME_UNKNOWN: 'srvCommitOutcomeUnknown',
+  STORE_LEASE_EXPIRED: 'srvStoreLeaseExpired',
   IDEMPOTENT_RECORD_TRASHED: 'srvIdempotentRecordTrashed',
 };
 

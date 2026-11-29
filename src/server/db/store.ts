@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import {
   type DocumentRecord,
   type NumberedDocumentType,
@@ -164,7 +165,7 @@ export class MemoryStore {
   private contracts: Map<string, ContractRecord> = new Map();
   private partners: Map<string, PartnerRecord> = new Map();
   private categories: any = {};
-  private settings: SystemSettings = defaultSettings;
+  private settings: SystemSettings = { ...defaultSettings };
   private notifications: NotificationRecord[] = [];
   private users: Map<string, UserAccount> = new Map();
   private auditLogs: AuditLogRecord[] = [];
@@ -193,23 +194,19 @@ export class MemoryStore {
   // number_registry "scope|norm" → owning record id (numbers are never released)
   private numberOwners = new Map<string, string>();
   private persistedAuditIds = new Set<string>();
-  // Serializes sync/flush so a reload never interleaves with a commit within one isolate
-  private dbLock: Promise<unknown> = Promise.resolve();
-  // Route handlers mutate this store synchronously between awaits. Serialize their entire
-  // lifetime, not just individual database calls, so a different request cannot see or
-  // flush an incomplete change set.
-  private requestTail: Promise<void> = Promise.resolve();
+  private dbBusy = false;
+  private retired = false;
 
-  public async runRequest<T>(fn: () => Promise<T>): Promise<T> {
-    const previous = this.requestTail;
-    let release!: () => void;
-    this.requestTail = new Promise<void>((resolve) => { release = resolve; });
-    await previous;
-    try {
-      return await fn();
-    } finally {
-      release();
-    }
+  public retire() {
+    this.retired = true;
+  }
+
+  public get reusable(): boolean {
+    return !this.retired && !this.dbBusy;
+  }
+
+  private assertActive() {
+    if (this.retired) throw new StoreLeaseExpiredError();
   }
 
   public discardPending() {
@@ -222,6 +219,7 @@ export class MemoryStore {
         const previous = this.snapshots.get(spec.name);
         return rows.length !== previous?.size || rows.some((row) => previous.get(row.id) !== rowFingerprint(spec, row));
       });
+    return this.stale;
   }
 
   /** Test helper: replaces the cached data with the seed dataset; the next flush persists it. */
@@ -249,7 +247,7 @@ export class MemoryStore {
     };
     this.settings = { ...defaultSettings, ...(data.settings || {}) };
     this.notifications = [...(data.notifications || [])];
-    this.currencies = data.currencies && data.currencies.length > 0 ? data.currencies : defaultCurrencies;
+    this.currencies = data.currencies?.length ? data.currencies : defaultCurrencies.map((item) => ({ ...item }));
 
     for (const u of data.users) {
       this.users.set(u.id, { ...u });
@@ -268,22 +266,32 @@ export class MemoryStore {
     }
   }
 
-  private withLock<T>(fn: () => Promise<T>): Promise<T> {
-    const run = this.dbLock.then(fn, fn);
-    this.dbLock = run.catch(() => {});
-    return run;
+  private async withLock<T>(fn: () => Promise<T>): Promise<T> {
+    while (this.dbBusy && !this.retired) await waitForStore(10);
+    this.assertActive();
+    this.dbBusy = true;
+    try {
+      return await fn();
+    } catch (error) {
+      this.stale = true;
+      throw error;
+    } finally {
+      this.dbBusy = false;
+    }
   }
 
   /**
    * Called at the start of every API request: imports the legacy dataset on first boot, then
    * reloads the cache if it is stale or another isolate has committed since our last look.
    */
-  public sync(db: SqlDatabase, legacySource: LegacySource): Promise<void> {
-    return this.withLock(async () => {
+  public async sync(db: SqlDatabase, legacySource: LegacySource): Promise<void> {
+    await this.withLock(async () => {
       this.db = db;
       if (!this.loaded) {
         if (!(await hasLegacyImport(db))) {
+          requests.extendLease();
           const legacy = legacySource === 'd1' ? await readLegacyD1Dataset(db) : readLegacyJsonDataset();
+          this.assertActive();
           await importLegacyDataset(db, withSeedDefaults(legacy), legacy ? legacySource : 'seed');
         }
         await this.reload(db);
@@ -293,6 +301,7 @@ export class MemoryStore {
       }
       if (this.stale || this.reloadRequired) {
         await this.reload(db);
+        await this.ensureNumberRegistry(db);
         await this.ensurePartnerKeys(db);
         return;
       }
@@ -302,6 +311,7 @@ export class MemoryStore {
         await this.reload(db);
       }
     });
+    this.assertActive();
   }
 
   private activePartnerKeys(records: PartnerRecord[]): Array<[string, string]> {
@@ -314,6 +324,8 @@ export class MemoryStore {
   private async ensurePartnerKeys(db: SqlDatabase) {
     const marker = () => db.prepare("SELECT 1 FROM meta WHERE key = 'partner_code_keys_ready'").first();
     if (await marker()) return;
+    this.assertActive();
+    requests.extendLease();
     try {
       // The marker, all canonical keys, and the dataset version guard are atomic. During a
       // concurrent first start, only the isolate whose snapshot is still current may backfill.
@@ -333,6 +345,8 @@ export class MemoryStore {
   /** One-time registration of existing numbers after migration 0008 (see backfillNumberRegistry). */
   private async ensureNumberRegistry(db: SqlDatabase) {
     if (await hasNumberBackfill(db)) return;
+    this.assertActive();
+    requests.extendLease();
     const entries: NumberEntry[] = [];
     const owners = new Map<string, string[]>();
     const byAge = (a: any, b: any) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id));
@@ -423,6 +437,7 @@ export class MemoryStore {
   }
 
   private async flushUnlocked(db: SqlDatabase) {
+    this.assertActive();
     if (!this.loaded || this.stale) return;
 
     const guards = this.pendingGuards;
@@ -624,6 +639,7 @@ export class MemoryStore {
 
   /** Kept for route handlers: persists this request's changes before the response is built. */
   public async persistAsync() {
+    this.assertActive();
     if (this.stale) throw new RevisionConflictError();
     await this.flush();
   }
@@ -1604,4 +1620,99 @@ export class MemoryStore {
   }
 }
 
-export const store = new MemoryStore();
+// Only the waiter owns the timer. Workerd can drop a request without running its finally.
+function waitForStore(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export class StoreLeaseExpiredError extends Error {}
+
+const MAX_REQUEST_LEASE_MS = 60_000;
+
+interface StoreOwner {
+  cache: MemoryStore;
+  done: Promise<void>;
+  startedAt: number;
+  expiresAt: number;
+}
+
+/** Serialize use of each cache. An expired owner keeps its old instance across all its awaits. */
+export class RequestStores {
+  private readonly scope = new AsyncLocalStorage<StoreOwner>();
+  private cache = new MemoryStore();
+  private owner: StoreOwner | null = null;
+
+  constructor(private readonly leaseMs = 10_000) {}
+
+  get current(): MemoryStore {
+    return this.scope.getStore()?.cache ?? this.cache;
+  }
+
+  /** Request a total duration from acquisition. Repeated calls cannot move the ceiling. */
+  extendLease(ms = MAX_REQUEST_LEASE_MS): void {
+    const owner = this.scope.getStore();
+    if (!owner || this.owner !== owner || !Number.isFinite(ms)) return;
+    owner.expiresAt = Math.max(owner.expiresAt, owner.startedAt + Math.min(ms, MAX_REQUEST_LEASE_MS));
+  }
+
+  async runRequest<T>(fn: () => Promise<T>): Promise<T> {
+    while (this.owner) {
+      const observed = this.owner;
+      const deadline = observed.expiresAt;
+      const remaining = deadline - Date.now();
+      let reason = 'lease expired';
+      if (remaining > 0) {
+        let timer!: ReturnType<typeof setTimeout>;
+        const timeout = new Promise<void>((resolve) => { timer = setTimeout(resolve, remaining); });
+        try {
+          await Promise.race([observed.done, timeout]);
+          // A waiter may have armed its timer before the route requested more time.
+          if (deadline !== observed.expiresAt) continue;
+        } catch {
+          // The owner only resolves done. Workerd can reject the wait when its request ends.
+          reason = 'owner request ended';
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      // Normal completion clears owner before resolving done. Another waiter may already own it.
+      if (this.owner !== observed) continue;
+      console.warn(`Store ${reason} during contention; reloading a fresh cache`);
+      this.cache.retire();
+      this.cache = new MemoryStore();
+      break;
+    }
+
+    const owned = this.cache;
+    let release!: () => void;
+    const done = new Promise<void>((resolve) => { release = resolve; });
+    const startedAt = Date.now();
+    const owner = { cache: owned, done, startedAt, expiresAt: startedAt + Math.min(this.leaseMs, MAX_REQUEST_LEASE_MS) };
+    this.owner = owner;
+    try {
+      return await this.scope.run(owner, fn);
+    } catch (error) {
+      if (owned.discardPending()) owned.retire();
+      throw error;
+    } finally {
+      if (this.cache === owned) {
+        // Even a failed handler or an unfinished DB operation may have mutated local state.
+        if (!owned.reusable) {
+          owned.retire();
+          this.cache = new MemoryStore();
+        }
+        this.owner = null;
+      }
+      release();
+    }
+  }
+}
+
+export const requests = new RequestStores();
+// Existing route helpers use store across awaits. Resolve field reads and writes against
+// the caller's cache, including when an expired handler resumes after another request starts.
+const storeMethods: MemoryStore = Object.create(MemoryStore.prototype);
+export const store = new Proxy(storeMethods, {
+  get: (methods, key, receiver) => key in methods ? Reflect.get(methods, key, receiver) : Reflect.get(requests.current, key),
+  set: (_, key, value) => Reflect.set(requests.current, key, value),
+});

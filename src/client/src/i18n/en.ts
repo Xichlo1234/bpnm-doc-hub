@@ -1012,6 +1012,7 @@ export const en: Translations = {
   srvPasswordNeedsLettersAndDigits: 'The password must contain both letters and digits.',
   srvRevisionConflict: 'Someone else updated this record while you were editing. Please reopen it to see the latest version, then edit again.',
   srvCommitOutcomeUnknown: "The save could not be confirmed: the change may already be stored. Reload to check before trying again.",
+  srvStoreLeaseExpired: "The request took too long. Reload and check your changes before trying again.",
   srvIdempotentRecordTrashed: "The earlier attempt created document {number}, which is now in the trash.",
   createOutcomeUnknownRetry: "It is not yet confirmed whether the document was saved. Press Save again to check: no duplicate will be created.",
   createAlreadySaved: "Document {number} was already saved by the earlier attempt.",

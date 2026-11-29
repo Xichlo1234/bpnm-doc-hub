@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { store, type TrashRecordType } from '../db/store.ts';
+import { requests, store, type TrashRecordType } from '../db/store.ts';
 import { requireAdmin, getAuthUser } from './auth.ts';
 import { getDatabase } from '../db/database.ts';
 import { referencedFileKeys } from '../utils/attachments.ts';
@@ -52,6 +52,7 @@ trashRouter.post('/:type/:id/restore', async (c) => {
 // shows no other record or attachment still uses them. A failed deletion is recorded and retried
 // (POST /api/admin/storage-cleanup); the file stays retired either way.
 trashRouter.delete('/:type/:id', async (c) => {
+  requests.extendLease();
   const type = parseType(c.req.param('type'));
   const id = c.req.param('id');
   const user = getAuthUser(c)!;

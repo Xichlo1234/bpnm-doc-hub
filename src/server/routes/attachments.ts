@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { store } from '../db/store.ts';
+import { requests, store } from '../db/store.ts';
 import { getDatabase } from '../db/database.ts';
 import { getAuthUser } from './auth.ts';
 import { canUploadFiles } from '../utils/access.ts';
@@ -55,6 +55,7 @@ attachmentsRouter.post('/:type/:id', async (c) => {
   if (!type || !record) return notFound(c);
   if (!canUploadFiles(user) || !canWriteRecord(user, type, record)) return forbidden(c);
 
+  requests.extendLease();
   const form = await c.req.formData();
   const conflict = revisionConflict(c, record, form.get('expected_revision'));
   if (conflict) return conflict;

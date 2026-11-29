@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import { requests } from '../db/store.ts';
 import { registerUpload, saveUploadedFile, validateUpload, type SavedUpload } from './fileStorage.ts';
 import { discardUpload } from './storageCleanup.ts';
 import { getDatabase, type SqlDatabase } from '../db/database.ts';
@@ -11,6 +12,7 @@ import { getDatabase, type SqlDatabase } from '../db/database.ts';
 export async function readRecordRequest(c: Context): Promise<{ body: Record<string, any>; file: File | null }> {
   const contentType = c.req.header('content-type') || '';
   if (contentType.includes('multipart/form-data')) {
+    requests.extendLease();
     const formData = await c.req.formData();
     const body: Record<string, any> = {};
     for (const [key, value] of formData.entries()) {

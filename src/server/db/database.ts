@@ -110,11 +110,11 @@ export function applyLocalMigrations(db: any, migrationsDir = MIGRATIONS_DIR) {
   }
 }
 
-let localDatabase: Promise<SqlDatabase> | null = null;
+let localDatabase: SqlDatabase | null = null;
 
 export const LOCAL_DB_FILE = 'app.db';
 
-async function openLocalDatabase(): Promise<SqlDatabase> {
+function openLocalDatabase(): SqlDatabase {
   // getBuiltinModule instead of import: Vite's SSR loader mangles `node:sqlite`, and the Workers
   // bundler must never try to resolve it.
   const { DatabaseSync } = (process as any).getBuiltinModule('node:sqlite');
@@ -126,13 +126,7 @@ async function openLocalDatabase(): Promise<SqlDatabase> {
 }
 
 /** Returns the D1 binding on Cloudflare, otherwise a local SQLite file in DATA_DIR. */
-export function getDatabase(env?: any): Promise<SqlDatabase> {
-  if (env?.DB) return Promise.resolve(env.DB as SqlDatabase);
-  if (!localDatabase) {
-    localDatabase = openLocalDatabase().catch((err) => {
-      localDatabase = null;
-      throw err;
-    });
-  }
-  return localDatabase;
+export async function getDatabase(env?: any): Promise<SqlDatabase> {
+  if (env?.DB) return env.DB as SqlDatabase;
+  return localDatabase ??= openLocalDatabase();
 }

@@ -8,7 +8,7 @@ import {
   UploadValidationError,
 } from '../utils/fileStorage.ts';
 import { saveRegisteredUpload } from '../utils/recordRequest.ts';
-import { store } from '../db/store.ts';
+import { requests, store } from '../db/store.ts';
 import { getDatabase } from '../db/database.ts';
 import { getAuthUser } from './auth.ts';
 import { isLaborContract, canAccessLaborContracts } from '../types.ts';
@@ -40,6 +40,7 @@ filesRouter.post('/upload', async (c) => {
     return c.json({ error: 'Bạn không có quyền tải tệp lên.', code: 'UPLOAD_FORBIDDEN' }, 403);
   }
   try {
+    requests.extendLease();
     const formData = await c.req.formData();
     const file = formData.get('file');
 

@@ -17,7 +17,7 @@ import { trashRouter } from './routes/trash.ts';
 import { historyRouter } from './routes/history.ts';
 import { adminRouter } from './routes/admin.ts';
 import { importsRouter } from './routes/imports.ts';
-import { store } from './db/store.ts';
+import { requests, store, StoreLeaseExpiredError } from './db/store.ts';
 import { getDatabase } from './db/database.ts';
 import { DatabaseNotMigratedError, CommitOutcomeUnknownError, RevisionConflictError, NumberConflictError, FileRetiredError, UsernameTakenError, PartnerCodeTakenError } from './db/repository.ts';
 import { UploadValidationError } from './utils/fileStorage.ts';
@@ -85,16 +85,11 @@ app.use('/api/*', async (c, next) => {
 
   const env = c.env as any;
   const db = await getDatabase(env);
-  await store.runRequest(async () => {
-    try {
-      await store.sync(db, env?.DB ? 'd1' : 'json');
-      await next();
-      if (c.res.status >= 400) store.discardPending();
-      else await store.flush(db);
-    } catch (error) {
-      store.discardPending();
-      throw error;
-    }
+  await requests.runRequest(async () => {
+    await store.sync(db, env?.DB ? 'd1' : 'json');
+    await next();
+    if (c.res.status >= 400) store.discardPending();
+    else await store.flush(db);
   });
 });
 
@@ -165,6 +160,9 @@ app.route('/api/admin', adminRouter);
 app.route('/api/imports', importsRouter);
 
 app.onError((err, c) => {
+  if (err instanceof StoreLeaseExpiredError) {
+    return c.json({ error: 'Yêu cầu xử lý quá lâu. Vui lòng kiểm tra lại dữ liệu.', code: 'STORE_LEASE_EXPIRED' }, 503);
+  }
   if (err instanceof UploadValidationError) {
     return c.json({ error: err.message, code: err.code, params: err.params }, 400);
   }
