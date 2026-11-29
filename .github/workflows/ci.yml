@@ -44,6 +44,9 @@ jobs:
       - name: Kiểm tra liên kết xác minh và tệp APK của hai tenant
         run: bash scripts/android/check-routing.sh
 
+      - name: Kiểm tra phục hồi khóa sau khi request kết thúc trong workerd
+        run: bash scripts/check-store-lock.sh
+
       - name: Bundle Worker (no deploy)
         run: npx wrangler deploy --dry-run --outdir dist/worker
 
