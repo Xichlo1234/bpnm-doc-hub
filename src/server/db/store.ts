@@ -219,6 +219,7 @@ export class MemoryStore {
         const previous = this.snapshots.get(spec.name);
         return rows.length !== previous?.size || rows.some((row) => previous.get(row.id) !== rowFingerprint(spec, row));
       });
+    return this.stale;
   }
 
   /** Test helper: replaces the cached data with the seed dataset; the next flush persists it. */
@@ -1627,35 +1628,47 @@ export class StoreLeaseExpiredError extends Error {}
 export class RequestStores {
   private readonly scope = new AsyncLocalStorage<MemoryStore>();
   private cache = new MemoryStore();
-  private expiresAt: number | null = null;
+  private owner: { done: Promise<void>; expiresAt: number } | null = null;
 
-  constructor(private readonly leaseMs = 30_000) {}
+  constructor(private readonly leaseMs = 10_000) {}
 
   get current(): MemoryStore {
     return this.scope.getStore() ?? this.cache;
   }
 
   async runRequest<T>(fn: () => Promise<T>): Promise<T> {
-    let delay = 5;
-    while (this.expiresAt !== null) {
-      const remaining = this.expiresAt - Date.now();
-      if (remaining <= 0) {
-        // A slow owner may still resume. Never hand its dirty cache or DB lock to a successor.
-        console.warn('Store lease expired during contention; reloading a fresh cache');
-        this.cache.retire();
-        this.cache = new MemoryStore();
-        break;
+    while (this.owner) {
+      const observed = this.owner;
+      const remaining = observed.expiresAt - Date.now();
+      let reason = 'lease expired';
+      if (remaining > 0) {
+        let timer!: ReturnType<typeof setTimeout>;
+        const timeout = new Promise<void>((resolve) => { timer = setTimeout(resolve, remaining); });
+        try {
+          await Promise.race([observed.done, timeout]);
+        } catch {
+          // The owner only resolves done. Workerd can reject the wait when its request ends.
+          reason = 'owner request ended';
+        } finally {
+          clearTimeout(timer);
+        }
       }
-      await waitForStore(Math.min(delay, remaining));
-      delay = Math.min(delay * 2, 100);
+      // Normal completion clears owner before resolving done. Another waiter may already own it.
+      if (this.owner !== observed) continue;
+      console.warn(`Store ${reason} during contention; reloading a fresh cache`);
+      this.cache.retire();
+      this.cache = new MemoryStore();
+      break;
     }
 
     const owned = this.cache;
-    this.expiresAt = Date.now() + this.leaseMs;
+    let release!: () => void;
+    const done = new Promise<void>((resolve) => { release = resolve; });
+    this.owner = { done, expiresAt: Date.now() + this.leaseMs };
     try {
       return await this.scope.run(owned, fn);
     } catch (error) {
-      owned.retire();
+      if (owned.discardPending()) owned.retire();
       throw error;
     } finally {
       if (this.cache === owned) {
@@ -1664,8 +1677,9 @@ export class RequestStores {
           owned.retire();
           this.cache = new MemoryStore();
         }
-        this.expiresAt = null;
+        this.owner = null;
       }
+      release();
     }
   }
 }

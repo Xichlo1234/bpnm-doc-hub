@@ -86,15 +86,10 @@ app.use('/api/*', async (c, next) => {
   const env = c.env as any;
   const db = await getDatabase(env);
   await requests.runRequest(async () => {
-    try {
-      await store.sync(db, env?.DB ? 'd1' : 'json');
-      await next();
-      if (c.res.status >= 400) store.discardPending();
-      else await store.flush(db);
-    } catch (error) {
-      store.discardPending();
-      throw error;
-    }
+    await store.sync(db, env?.DB ? 'd1' : 'json');
+    await next();
+    if (c.res.status >= 400) store.discardPending();
+    else await store.flush(db);
   });
 });
 

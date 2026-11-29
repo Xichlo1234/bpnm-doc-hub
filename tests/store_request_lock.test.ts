@@ -14,6 +14,57 @@ const ended = new Error('This promise was created by a request that has since en
 afterEach(() => vi.useRealTimers());
 
 describe('runRequest', () => {
+  it('immediately replaces an abandoned cache when workerd rejects the completion signal', async () => {
+    const pool = new RequestStores();
+    const db = await getDatabase();
+    const abandoned = pool.current;
+    await abandoned.sync(db, 'json');
+    const doc = abandoned.getDocuments()[0];
+    const stalled = gate();
+    vi.useFakeTimers();
+    const first = pool.runRequest(async () => {
+      abandoned.updateDocument(doc.id, { title: 'uncommitted' });
+      await stalled.wait;
+    });
+    // Node cannot reject another request's promise. Substitute the signal seen by the waiter.
+    const signal = gate();
+    pool['owner']!.done = signal.wait;
+    const second = pool.runRequest(async () => {
+      expect(pool.current).not.toBe(abandoned);
+      await pool.current.sync(db, 'json');
+      expect(pool.current.getDocument(doc.id)?.title).toBe(doc.title);
+    });
+    signal.fail(ended);
+    await second;
+    expect(vi.getTimerCount()).toBe(0);
+    stalled.open();
+    await first;
+  });
+
+  it.each([false, true])('reuses a clean cache after a handler finishes (throws: %s)', async (throws) => {
+    const pool = new RequestStores();
+    const db = await getDatabase();
+    const cache = pool.current;
+    await cache.sync(db, 'json');
+    const reload = vi.spyOn(cache as any, 'reload');
+    const previous = gate();
+    vi.useFakeTimers();
+    const first = pool.runRequest(async () => {
+      await previous.wait;
+      if (throws) throw ended;
+    });
+    const second = pool.runRequest(async () => {
+      expect(pool.current).toBe(cache);
+      await pool.current.sync(db, 'json');
+    });
+    previous.open();
+    if (throws) await expect(first).rejects.toBe(ended);
+    else await first;
+    await second;
+    expect(reload).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('reloads from the database after the owner rejects and releases the next two callers', async () => {
     const pool = new RequestStores();
     const db = await getDatabase();
@@ -76,7 +127,9 @@ describe('runRequest', () => {
       await store.flush(db);
     });
     // No completion, rejection or finally from the first owner before takeover.
-    await vi.advanceTimersByTimeAsync(30_001);
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(store.getDocument(doc.id)?.title).toBe('abandoned');
+    await vi.advanceTimersByTimeAsync(1);
     await secondEntered.wait;
     old.open();
     await first;
