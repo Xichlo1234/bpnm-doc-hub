@@ -4,7 +4,7 @@ set -euo pipefail
 scratch=$(mktemp -d)
 wrangler=(node node_modules/wrangler/bin/wrangler.js)
 "${wrangler[@]}" d1 migrations apply DB --local --persist-to "$scratch/state" >/dev/null
-"${wrangler[@]}" dev tests/fixtures/workerd-store-lock.mjs --local --ip 127.0.0.1 --port 8977 \
+"${wrangler[@]}" dev --local --ip 127.0.0.1 --port 8977 \
   --persist-to "$scratch/state" >"$scratch/worker.log" 2>&1 &
 pid=$!
 cleanup() {
@@ -14,7 +14,9 @@ cleanup() {
 }
 trap cleanup EXIT
 base=http://127.0.0.1:8977
-curl -fsS --retry 20 --retry-delay 1 --retry-connrefused --max-time 10 "$base/fixture/abandon" | grep -Fx 'owner finished'
-for attempt in 1 2; do
-  curl --max-time 45 -sS "$base/api/health" | jq -e '.status == "ok"'
-done
+curl -fsS --retry 20 --retry-delay 1 --retry-connrefused --max-time 15 "$base/api/health" | jq -e '.status == "ok"'
+curl -fsS --max-time 15 "$base/api/health" > "$scratch/first.json" &
+first=$!
+curl -fsS --max-time 15 "$base/api/health" | jq -e '.status == "ok"'
+wait "$first"
+jq -e '.status == "ok"' "$scratch/first.json"

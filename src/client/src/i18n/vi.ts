@@ -1010,6 +1010,7 @@ export const vi = {
   srvPasswordNeedsLettersAndDigits: 'Mật khẩu phải chứa cả chữ và số.',
   srvRevisionConflict: 'Hồ sơ đã được người khác cập nhật trong lúc bạn chỉnh sửa. Vui lòng mở lại để xem bản mới nhất rồi sửa lại.',
   srvCommitOutcomeUnknown: "Chưa xác nhận được kết quả lưu: thay đổi có thể đã được ghi. Vui lòng tải lại để kiểm tra trước khi thao tác lại.",
+  srvStoreLeaseExpired: "Yêu cầu xử lý quá lâu. Vui lòng tải lại để kiểm tra dữ liệu trước khi thao tác lại.",
   srvIdempotentRecordTrashed: "Lần lưu trước đã tạo văn bản {number}, văn bản này hiện ở thùng rác.",
   createOutcomeUnknownRetry: "Chưa xác nhận được văn bản đã lưu hay chưa. Bấm Lưu lại để kiểm tra: hệ thống sẽ không tạo bản trùng.",
   createAlreadySaved: "Văn bản {number} đã được lưu ở lần gửi trước.",

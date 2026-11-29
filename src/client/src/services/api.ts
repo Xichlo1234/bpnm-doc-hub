@@ -45,7 +45,7 @@ export class ApiError extends Error {
     this.code = opts.code;
     this.status = opts.status;
     this.outcomeUnknown = opts.outcomeUnknown ?? (
-      opts.code === 'COMMIT_OUTCOME_UNKNOWN' || opts.status === 408 ||
+      opts.code === 'COMMIT_OUTCOME_UNKNOWN' || opts.code === 'STORE_LEASE_EXPIRED' || opts.status === 408 ||
       opts.status === 502 || opts.status === 504 || (!opts.code && (opts.status ?? 0) >= 500)
     );
   }

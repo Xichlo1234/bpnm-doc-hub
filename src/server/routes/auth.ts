@@ -245,10 +245,9 @@ export async function resetLoginThrottle() {
   await db.prepare('DELETE FROM auth_login_failures').run();
 }
 
-let dummyHash: Promise<string> | null = null;
-function dummyPasswordHash(): Promise<string> {
-  if (!dummyHash) dummyHash = hashPassword(randomId(24));
-  return dummyHash;
+let dummyHash: string | null = null;
+async function dummyPasswordHash(): Promise<string> {
+  return dummyHash ??= await hashPassword(randomId(24));
 }
 
 export const authRouter = new Hono();

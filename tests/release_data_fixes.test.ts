@@ -18,12 +18,14 @@ const parse = async (response: Response) => (await response.json()) as any;
 it('keeps a create outcome ambiguous after a gateway timeout or unreadable success response', async () => {
   const sent = vi.fn()
     .mockResolvedValueOnce(new Response('Gateway timeout', { status: 504 }))
+    .mockResolvedValueOnce(Response.json({ code: 'STORE_LEASE_EXPIRED', error: 'Request expired' }, { status: 503 }))
     .mockResolvedValueOnce(new Response('Incomplete response', { status: 201 }))
     .mockResolvedValueOnce(Response.json({ id: 'doc-fixture', idempotent_replay: true }));
   vi.stubGlobal('fetch', sent);
   try {
     const options = { idempotencyKey: 'synthetic-fixture-key' };
     const data = { title: 'Synthetic fixture' };
+    await expect(api.createDocument(data, undefined, options)).rejects.toMatchObject({ outcomeUnknown: true });
     await expect(api.createDocument(data, undefined, options)).rejects.toMatchObject({ outcomeUnknown: true });
     await expect(api.createDocument(data, undefined, options)).rejects.toMatchObject({ outcomeUnknown: true });
     await expect(api.createDocument(data, undefined, options)).resolves.toMatchObject({ id: 'doc-fixture', idempotent_replay: true });
