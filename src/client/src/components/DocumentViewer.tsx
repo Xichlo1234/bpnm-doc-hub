@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNativePdf } from '../hooks/useNativePdf';
 import {
   Download,
   ExternalLink,
@@ -53,6 +54,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
   onOpenDriveSync,
 }) => {
   const { t, tf } = useLanguage();
+  const nativePdf = useNativePdf();
   const hasRealFile = Boolean(fileKey && fileKey.trim().length > 0 && fileKey !== '#');
   const isExternalLink = Boolean(fileKey && (fileKey.startsWith('http://') || fileKey.startsWith('https://')));
 
@@ -93,6 +95,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       : `/api/files/${fileKey}`
     : null;
 
+  const mobilePdf = hasRealFile && !isExternalLink && isPdf && nativePdf;
   const formatFileSize = (bytes?: number | null) => {
     if (!bytes) return '';
     if (bytes < 1024) return `${bytes} B`;
@@ -101,12 +104,13 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
   };
 
   return (
-    <div className="preview-card" style={{ marginTop: 24 }}>
+    <div className={mobilePdf ? 'preview-card mobile-pdf-card' : 'preview-card'} style={{ marginTop: 24 }}>
       {/* Top Header of Preview Card */}
       <div
         style={{
           display: 'flex',
-          alignItems: 'center',
+          alignItems: mobilePdf ? 'stretch' : 'center',
+          flexDirection: mobilePdf ? 'column' : 'row',
           justifyContent: 'space-between',
           padding: '12px 18px',
           borderBottom: '1px solid var(--border-subtle)',
@@ -115,8 +119,10 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           gap: 10,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 220 }}>
-          {isPptx ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: mobilePdf ? 0 : 220 }}>
+          {mobilePdf ? (
+            <span className="mobile-pdf-icon"><FileText size={22} aria-hidden="true" />PDF</span>
+          ) : isPptx ? (
             <Presentation size={18} color="#d97706" />
           ) : isImage ? (
             <ImageIcon size={18} color="var(--accent-primary)" />
@@ -132,15 +138,15 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', wordBreak: 'break-all' }}>
             {fileName || (hasRealFile ? t.attachedDocument : t.scannedRecord)}
           </span>
-          {hasRealFile && fileSize && (
+          {hasRealFile && fileSize != null && (
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              ({formatFileSize(fileSize)})
+              ({fileSize === 0 ? '0 B' : formatFileSize(fileSize)})
             </span>
           )}
         </div>
 
         {/* Right side actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: mobilePdf && !googleDriveUrl && !onOpenDriveSync && !onTriggerUpload ? 'none' : 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {/* Google Drive Status & Link */}
           {googleDriveUrl && (
             <a
@@ -197,7 +203,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           )}
 
           {/* Download file button if real file exists */}
-          {hasRealFile && downloadUrl && (
+          {hasRealFile && downloadUrl && !mobilePdf && (
             <>
               <a
                 href={downloadUrl}
@@ -227,7 +233,16 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       </div>
 
       {/* Main Preview Container */}
-      <div className="preview-viewer-container" style={{ padding: 0 }}>
+      {mobilePdf && downloadUrl ? (
+        <div className="mobile-pdf-actions">
+          <a className="btn btn-primary" href={downloadUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink size={16} aria-hidden="true" />{t.viewPdf}
+          </a>
+          <a className="btn btn-secondary" href={downloadUrl.startsWith('/api/files/') ? downloadUrl + '?download=1' : downloadUrl} download={fileName || 'document.pdf'}>
+            <Download size={16} aria-hidden="true" />{t.savePdf}
+          </a>
+        </div>
+      ) : <div className="preview-viewer-container" style={{ padding: 0 }}>
         {hasRealFile && !isExternalLink && isPdf ? (
           /* Real PDF file: load inside object / embed with iframe fallback and direct action bar */
           <div style={{ position: 'relative', width: '100%', minHeight: '520px', background: '#525659' }}>
@@ -535,7 +550,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
             </div>
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 };

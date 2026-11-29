@@ -4,6 +4,8 @@ export const km: Translations = {
   // Header & Brand (ភាសាខ្មែរ)
   guideNav: 'សៀវភៅណែនាំ',
   installNav: 'ដំឡើងលើទូរសព្ទ',
+  viewPdf: 'មើល PDF',
+  savePdf: 'ទាញយក',
   brandTitle: 'BPNM Doc Hub',
   tabTitle: 'BPMN',
   brandSubtitle: 'ប្រព័ន្ធគ្រប់គ្រងឯកសារ និងកិច្ចសន្យាអេឡិចត្រូនិច',

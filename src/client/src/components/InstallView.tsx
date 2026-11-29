@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { AndroidDownload } from './AndroidDownload';
+import { mobileOS } from '../utils/mobileDevice';
 import { QRCodeSVG } from 'qrcode.react';
 import { Compass, Share, SquarePlus, Smartphone, Download } from 'lucide-react';
 import { guide as g } from '../i18n/guide.vi';
@@ -8,10 +9,10 @@ import { installState, requestInstall, subscribeInstall } from '../services/inst
 export function InstallView({ publicPage = false }: { publicPage?: boolean }) {
   const state = useSyncExternalStore(subscribeInstall, installState);
   const ua = navigator.userAgent;
-  const ios =
-    /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const platform = mobileOS(navigator);
+  const ios = platform === 'ios';
   const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
-  const mobile = ios || /Android/i.test(ua);
+  const mobile = !!platform;
   const installed =
     state === 'installed' ||
     matchMedia('(display-mode: standalone)').matches ||
