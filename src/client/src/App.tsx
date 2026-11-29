@@ -1,3 +1,4 @@
+import { documentCreateTypes } from './utils/documentRegister.ts';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { notify, ToastHost } from './context/ToastContext.tsx';
 import { Header, type ViewMode } from './components/Header.tsx';
@@ -260,10 +261,9 @@ const AppContent: React.FC = () => {
       setCurrentFilter('settings_all');
       syncUrl(settingsSubTab ? `/settings/${settingsSubTab}` : '/settings');
     } else if (mode === 'doc_table') {
-      if (!currentFilter.startsWith('docs')) {
-        setCurrentFilter('docs_incoming');
-      }
-      syncUrl(buildRouteUrl({ viewMode: mode, currentFilter }));
+      const filter = currentFilter.startsWith('docs') ? currentFilter : 'docs_incoming';
+      setCurrentFilter(filter);
+      syncUrl(buildRouteUrl({ viewMode: mode, currentFilter: filter }));
     } else if (mode === 'contract_table') {
       if (!currentFilter.startsWith('contracts') && !currentFilter.startsWith('labor')) {
         setCurrentFilter('contracts_all');
@@ -431,14 +431,8 @@ const AppContent: React.FC = () => {
         onOpenCreate={() => {
           if (currentFilter.startsWith('labor') || (user?.role !== 'admin' && user?.can_access_labor_contracts)) {
             openCreateWithTab('labor');
-          } else if (currentFilter === 'docs_internal_outgoing') {
-            openCreateWithTab('internal_outgoing');
-          } else if (currentFilter.startsWith('docs_internal') || currentFilter === 'docs_decision') {
-            openCreateWithTab('internal_incoming');
-          } else if (currentFilter.startsWith('docs_outgoing')) {
-            openCreateWithTab('outgoing');
           } else if (['home', 'guide', 'install'].includes(currentFilter) || currentFilter.startsWith('docs')) {
-            openCreateWithTab('incoming');
+            openCreateWithTab(documentCreateTypes(currentFilter)[0]);
           } else {
             openCreateWithTab('contract');
           }
@@ -467,7 +461,7 @@ const AppContent: React.FC = () => {
           currentFilter={currentFilter}
           onSelectFilter={handleSelectFilter}
           countFor={countFor}
-          onOpenUpload={() => openCreateWithTab('incoming')}
+          onOpenUpload={() => openCreateWithTab(documentCreateTypes(currentFilter)[0])}
           isOpen={isNavOpen}
           onClose={() => setIsNavOpen(false)}
         />
@@ -475,7 +469,7 @@ const AppContent: React.FC = () => {
         {/* Main Content Area */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
           {/* Top Horizontal KPI Stats Bar across the entire workspace width */}
-          {!['home', 'guide', 'install', 'partners', 'settings'].includes(viewMode) && currentFilter !== 'partners_all' && currentFilter !== 'settings_all' && (
+          {!['home', 'guide', 'install', 'partners', 'settings', 'doc_table'].includes(viewMode) && currentFilter !== 'partners_all' && currentFilter !== 'settings_all' && (
             isContractSection ? (
               <ContractStatsBar
                 stats={stats}
@@ -521,18 +515,8 @@ const AppContent: React.FC = () => {
             <DocumentTableView
               documents={documents}
               currentFilter={currentFilter}
-              activeTab={
-                currentFilter.startsWith('docs_outgoing')
-                  ? 'outgoing'
-                  : currentFilter.startsWith('docs_internal') || currentFilter === 'docs_decision'
-                  ? 'internal'
-                  : currentFilter === 'docs_all'
-                  ? 'search'
-                  : 'incoming'
-              }
-              onTabChange={tab => {
-                handleSelectFilter(tab === 'search' ? 'docs_all' : `docs_${tab}`);
-              }}
+              stats={stats}
+              countFor={countFor}
               onSelectFilter={handleSelectFilter}
               onSelectDocument={doc => {
                 setTableSelectedDocument(doc);

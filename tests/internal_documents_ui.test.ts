@@ -98,29 +98,40 @@ describe('internal document forms and navigation', () => {
     const sidebar = NAV_GROUPS.find(group => group.id === 'internal')!;
     expect(sidebar.items.some(item => item.filter === currentFilter)).toBe(true);
 
+    const folderCounts = new Map<NavFilter, number>([
+      ['docs_internal', 20], ['docs_internal_incoming', 12], ['docs_internal_outgoing', 7],
+    ]);
     const table = renderToStaticMarkup(createElement(DocumentTableView, {
-      activeTab: 'internal', currentFilter, documents: [],
+      currentFilter, documents: [], stats: null,
+      countFor: key => folderCounts.get(key) ?? 0, onSelectFilter: vi.fn(),
       onOpenCreate: vi.fn(), onDeleteDocument: vi.fn(), onSelectDocument: vi.fn(),
     }));
-    const expectedLabels = labelKeys.map(key => translations.vi[key]);
-    const createButtons = [...table.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)]
-      .map(match => match[1])
-      .filter(content => content.includes('lucide-plus'))
-      .map(content => content.replace(/<[^>]+>/g, ''));
-    expect(createButtons).toEqual(expectedLabels);
-
-    const stats = renderToStaticMarkup(createElement(DocumentStatsBar, {
-      currentFilter, onSelectFilter: vi.fn(), stats: { totalInternalIncoming: 12, totalInternalOutgoing: 7 },
-    }));
-    expect([...stats.matchAll(/class="stat-card-label">([^<]+)</g)].map(match => match[1])).toEqual(expectedLabels);
-    expect([...stats.matchAll(/class="stat-card-value [^"]*">(\d+)</g)].map(match => Number(match[1]))).toEqual(counts);
+    const buttons = [...table.matchAll(/<button\b([^>]*)>(.*?)<\/button>/gs)];
+    const actionLabels = buttons.flatMap(([, attrs, content]) => {
+      const text = content.replace(/<[^>]+>/g, '');
+      if (attrs.includes('register-tool btn-primary') && !attrs.includes('aria-expanded')) {
+        return [attrs.match(/aria-label="([^"]+)"/)![1]];
+      }
+      return [translations.vi.internalIncomingTab, translations.vi.internalOutgoingTab].includes(text) ? [text] : [];
+    });
+    expect(actionLabels).toEqual(labelKeys.map(key => translations.vi[key]));
+    const folders = buttons.filter(([, attrs]) => attrs.includes('aria-label') && attrs.includes(' · '));
+    expect(folders).toHaveLength(3);
+    const active = folders.find(([, attrs]) => attrs.includes('aria-current="page"'));
+    expect(active?.[1]).toContain(`aria-label="${filter === 'docs_internal' ? translations.vi.internalFolderAll : translations.vi[labelKeys[0]]} · ${folderCounts.get(filter)}"`);
+    labelKeys.forEach((key, i) => expect(folders.some(([, attrs]) =>
+      attrs.includes(`aria-label="${translations.vi[key]} · ${counts[i]}"`))).toBe(true));
+    expect(table).not.toContain('stat-card');
   });
 
-  it('retains the eight overview cards outside the internal register', () => {
+  it('keeps the eight statistics and the on-time rate available from the register menu', () => {
     const stats = renderToStaticMarkup(createElement(DocumentStatsBar, {
-      currentFilter: 'docs_incoming', onSelectFilter: vi.fn(), stats: {},
+      compact: true, currentFilter: 'docs_incoming', onSelectFilter: vi.fn(),
+      stats: { onTimeRate: 78, incomingCompleted: 9 },
     }));
-    expect(stats.match(/class="stat-card-label"/g)).toHaveLength(8);
+    expect(stats.match(/<button\b/g)).toHaveLength(8);
+    expect(stats).toContain('78%');
+    expect(stats).toContain(`9 ${translations.vi.completedStatSuffix}`);
   });
 
   it('keeps legacy and directional registers reachable in combined, exact and archived lists', () => {

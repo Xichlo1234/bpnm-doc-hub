@@ -1,3 +1,4 @@
+import { documentCreateTypes } from '../utils/documentRegister.ts';
 import React, { useState, useMemo, useEffect } from 'react';
 import { isInternalDocument, type DocumentRecord, type NumberedDocumentType } from '../../../server/types.ts';
 import { workflowKind } from '../../../server/utils/workflow.ts';
@@ -5,8 +6,10 @@ import { matchesDocumentFilter } from '../utils/itemFilters.ts';
 import { documentTypeLabel } from '../i18n/documentTypeLabel.ts';
 import {
   Search,
-  ArrowDownLeft,
-  ArrowUpRight,
+  BookOpen,
+  ChevronDown,
+  Ellipsis,
+  X,
   Filter,
   FileSpreadsheet,
   Plus,
@@ -16,8 +19,6 @@ import {
   AlertCircle,
   ExternalLink,
   Upload,
-  Folder,
-  FolderOpen,
 } from 'lucide-react';
 import { normalizeVietnamese } from '../utils/text.ts';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -27,15 +28,16 @@ import { documentExcelColumns, documentExcelFileName, exportToExcel } from '../u
 import { ExcelManagerModal } from './ExcelManagerModal.tsx';
 import { api, type ImportCommitOptions } from '../services/api.ts';
 import { extractYear } from './ContractTableView.tsx';
-import type { NavFilter } from './Sidebar.tsx';
+import { NAV_GROUPS, type NavFilter } from './Sidebar.tsx';
+import { DocumentStatsBar, type DocumentStatsBarProps } from './DocumentStatsBar.tsx';
+import { RegisterMenu } from './RegisterMenu.tsx';
 
 interface DocumentTableViewProps {
   documents: DocumentRecord[];
-  currentFilter?: NavFilter;
-  activeTab?: 'incoming' | 'outgoing' | 'internal' | 'search';
-  onTabChange?: (tab: 'incoming' | 'outgoing' | 'internal' | 'search') => void;
-  /** Opens a folder inside the internal register (all / incoming / outgoing). */
-  onSelectFilter?: (filter: NavFilter) => void;
+  currentFilter: NavFilter;
+  stats: DocumentStatsBarProps['stats'];
+  countFor: (filter: NavFilter) => number;
+  onSelectFilter: (filter: NavFilter) => void;
   onSelectDocument: (doc: DocumentRecord) => void;
   onOpenCreate: (defaultDocType?: NumberedDocumentType) => void;
   onDeleteDocument: (doc: DocumentRecord) => void;
@@ -45,42 +47,30 @@ interface DocumentTableViewProps {
 export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
   documents,
   currentFilter,
-  activeTab = 'incoming',
-  onTabChange,
+  stats,
+  countFor,
   onSelectFilter,
   onSelectDocument,
   onOpenCreate,
   onDeleteDocument,
   onRefreshDocuments,
 }) => {
+  const subTab = currentFilter.startsWith('docs_outgoing') ? 'outgoing'
+    : currentFilter.startsWith('docs_internal') || currentFilter === 'docs_decision' ? 'internal'
+    : currentFilter === 'docs_all' ? 'search' : 'incoming';
   const { user } = useAuth();
   const { t } = useLanguage();
   const isAdmin = user?.role === 'admin';
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
-  const [subTab, setSubTab] = useState<'incoming' | 'outgoing' | 'internal' | 'search'>(activeTab);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterDepartment, setFilterDepartment] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterUrgency, setFilterUrgency] = useState('all');
   const [filterYear, setFilterYear] = useState('all');
 
-  // Synchronize internal tab state when activeTab or currentFilter prop changes
-  useEffect(() => {
-    if (activeTab) {
-      setSubTab(activeTab);
-    }
-  }, [activeTab]);
-
   useEffect(() => {
     setFilterStatus('all');
   }, [currentFilter]);
-
-  const handleSwitchTab = (tab: 'incoming' | 'outgoing' | 'internal' | 'search') => {
-    setSubTab(tab);
-    if (onTabChange) {
-      onTabChange(tab);
-    }
-  };
 
   // Extract unique filter options
   const departments = useMemo(() => {
@@ -336,7 +326,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
 
   const renderUrgency = (level?: string | null) => {
     if (level === 'Thượng khẩn' || level === 'Hỏa tốc') {
-      return <span style={{ color: '#F43F5E', fontWeight: 600 }}>{urgencyLabel(t, level)}</span>;
+      return <span style={{ color: 'var(--urgent-text)', fontWeight: 600 }}>{urgencyLabel(t, level)}</span>;
     }
     if (level === 'Khẩn') {
       return <span style={{ color: 'var(--warning-dot)', fontWeight: 600 }}>{urgencyLabel(t, level)}</span>;
@@ -348,7 +338,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
     if (!doc.due_date) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
     const isOverdue = doc.deadline_status?.level === 'overdue';
     return (
-      <span style={{ color: isOverdue ? '#F43F5E' : 'inherit', fontWeight: isOverdue ? 600 : 400 }}>
+      <span style={{ color: isOverdue ? 'var(--urgent-text)' : 'inherit', fontWeight: isOverdue ? 600 : 400 }}>
         {doc.due_date}
       </span>
     );
@@ -370,43 +360,14 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
   const renderDirective = (directive?: string | null) => {
     if (!directive) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
     return (
-      <span title={directive} style={{ color: '#B45309', fontStyle: 'italic', fontSize: 12 }}>
+      <span title={directive} style={{ color: 'var(--accent-primary)', fontStyle: 'italic', fontSize: 12 }}>
         "{directive}"
       </span>
     );
   };
 
-  const incomingTotal = useMemo(
-    () => documents.filter(d => d.doc_type === 'incoming').length,
-    [documents]
-  );
-  const outgoingTotal = useMemo(
-    () => documents.filter(d => d.doc_type === 'outgoing').length,
-    [documents]
-  );
-  const internalTotal = useMemo(
-    () => documents.filter(d => isInternalDocument(d.doc_type)).length,
-    [documents]
-  );
-
-  const internalIncomingTotal = useMemo(
-    () => documents.filter(d => d.doc_type === 'internal_incoming').length,
-    [documents]
-  );
-  const internalOutgoingTotal = useMemo(
-    () => documents.filter(d => d.doc_type === 'internal_outgoing').length,
-    [documents]
-  );
-  const internalFolder: 'all' | 'incoming' | 'outgoing' =
-    currentFilter === 'docs_internal_incoming' ? 'incoming' : currentFilter === 'docs_internal_outgoing' ? 'outgoing' : 'all';
-
-  const createTypes: NumberedDocumentType[] = [];
-  if (subTab === 'internal') {
-    if (internalFolder !== 'outgoing') createTypes.push('internal_incoming');
-    if (internalFolder !== 'incoming') createTypes.push('internal_outgoing');
-  } else {
-    createTypes.push(subTab === 'outgoing' ? 'outgoing' : 'incoming');
-  }
+  const activeFolder = currentFilter === 'docs_decision' ? 'docs_internal' : currentFilter;
+  const createTypes = documentCreateTypes(currentFilter);
   const createLabels = {
     incoming: t.createIncomingBtn,
     outgoing: t.createOutgoingBtn,
@@ -414,205 +375,98 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
     internal_outgoing: t.internalOutgoingTab,
   };
 
+  const filterCount = [filterDepartment, filterStatus, filterUrgency, filterYear].filter(value => value !== 'all').length;
+  const bookTitle = { incoming: t.tabIncomingDocs, outgoing: t.tabOutgoingDocs, internal: t.tabInternalDocs, search: t.tabSearchAll }[subTab];
+  const folders = NAV_GROUPS.find(group => group.id === subTab)?.items ?? [];
+  const internalTabs = [
+    { filter: 'docs_internal', label: t.registerAll, title: t.internalFolderAll },
+    { filter: 'docs_internal_incoming', label: t.registerIncoming, title: t.internalIncomingTab },
+    { filter: 'docs_internal_outgoing', label: t.registerOutgoing, title: t.internalOutgoingTab },
+  ] as const;
+
   return (
-    <div className="table-view-container">
-      {/* Top Toolbar */}
-      <div className="table-toolbar">
-        {/* Sub-tab pills strictly matching categories */}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button
-            className={`btn ${subTab === 'incoming' ? 'btn-primary' : 'btn-ghost'}`}
-            style={{ fontSize: 13, padding: '7px 14px', borderRadius: 8 }}
-            onClick={() => handleSwitchTab('incoming')}
-          >
-            <ArrowDownLeft size={15} style={{ marginRight: 6 }} />
-            {t.tabIncomingDocs} ({incomingTotal})
-          </button>
-          <button
-            className={`btn ${subTab === 'outgoing' ? 'btn-primary' : 'btn-ghost'}`}
-            style={{ fontSize: 13, padding: '7px 14px', borderRadius: 8 }}
-            onClick={() => handleSwitchTab('outgoing')}
-          >
-            <ArrowUpRight size={15} style={{ marginRight: 6 }} />
-            {t.tabOutgoingDocs} ({outgoingTotal})
-          </button>
-          <button
-            className={`btn ${subTab === 'internal' ? 'btn-primary' : 'btn-ghost'}`}
-            style={{ fontSize: 13, padding: '7px 14px', borderRadius: 8 }}
-            onClick={() => handleSwitchTab('internal')}
-          >
-            <FileText size={15} style={{ marginRight: 6 }} />
-            {t.tabInternalDocs} ({internalTotal})
-          </button>
-          <button
-            className={`btn ${subTab === 'search' ? 'btn-primary' : 'btn-ghost'}`}
-            style={{ fontSize: 13, padding: '7px 14px', borderRadius: 8 }}
-            onClick={() => handleSwitchTab('search')}
-          >
-            <Search size={15} style={{ marginRight: 6 }} />
-            {t.tabSearchAll} ({documents.length})
-          </button>
+    <div className="table-view-container document-register">
+      <div className="register-toolbar">
+        <div className="register-context">
+          <h1><BookOpen size={17} aria-hidden="true" />{bookTitle}</h1>
+          {subTab === 'internal' ? (
+            <nav className="register-tabs" aria-label={t.internalDocsDecisions}>
+              {internalTabs.map(folder => (
+                <button type="button" key={folder.filter} title={folder.title}
+                  aria-label={`${folder.title} · ${countFor(folder.filter)}`}
+                  aria-current={activeFolder === folder.filter ? 'page' : undefined}
+                  onClick={() => onSelectFilter(folder.filter)}>
+                  {folder.label}<span className="register-count">{countFor(folder.filter)}</span>
+                </button>
+              ))}
+            </nav>
+          ) : folders.length ? (
+            <select className="register-folder-select" aria-label={bookTitle} value={currentFilter}
+              onChange={event => onSelectFilter(event.target.value as NavFilter)}>
+              {folders.map(folder => <option key={folder.filter} value={folder.filter}>{t[folder.label]} · {countFor(folder.filter)}</option>)}
+            </select>
+          ) : <span className="register-count">{documents.length}</span>}
         </div>
-
-        {/* Action buttons */}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button
-            className="btn btn-outline"
-            style={{ fontSize: 13, padding: '7px 12px' }}
-            onClick={handleExportExcel}
-            title={t.exportDocsTooltip}
-          >
-            <FileSpreadsheet size={15} style={{ marginRight: 6 }} />
-            {t.exportExcel} ({filteredDocs.length})
+        <div className="register-search">
+          <Search size={15} aria-hidden="true" />
+          <input type="search" value={searchTerm} aria-label={t.searchDocPlaceholder} placeholder={t.registerSearch}
+            onChange={event => setSearchTerm(event.target.value)} />
+          {searchTerm && <button type="button" aria-label={t.clearSearchBtn} onClick={() => setSearchTerm('')}><X size={14} /></button>}
+        </div>
+        <RegisterMenu variant="filter" label={filterCount ? `${t.filter} (${filterCount})` : t.filter}
+          trigger={<><Filter size={15} /><span>{t.filter}</span>{filterCount > 0 && <span className="register-count">{filterCount}</span>}</>}>
+          <div className="register-filter-heading"><strong>{t.filter}</strong><button type="button" aria-label={t.close}><X size={16} /></button></div>
+          <div className="register-filter-fields">
+            <label>{t.departmentCol}
+              <select value={filterDepartment} onChange={e => setFilterDepartment(e.target.value)}>
+                <option value="all">{t.allDepartments}</option>
+                {departments.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </label>
+            <label>{t.docStatusCol}
+              <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                <option value="all">{t.allStatusesOption}</option>
+                <option value="overdue">{t.overdueStatusOption}</option>
+                <option value="urgent">{t.expiringStatusOption}</option>
+                <option value="completed">{t.completedStatusOption}</option>
+                {statuses.map(s => <option key={s} value={s}>{statusLabel(t, s)}</option>)}
+              </select>
+            </label>
+            <label>{t.docUrgencyCol}
+              <select value={filterUrgency} onChange={e => setFilterUrgency(e.target.value)}>
+                <option value="all">{t.allUrgencyOption}</option>
+                {Object.entries(URGENCY_KEYS).map(([value, key]) => <option key={value} value={value}>{t[key]}</option>)}
+              </select>
+            </label>
+            <label>{t.yearFormat}
+              <select value={filterYear} onChange={e => setFilterYear(e.target.value)}>
+                <option value="all">{t.allYearsOption}</option>
+                {yearsList.map(y => <option key={y} value={y}>{t.yearFormat} {y}</option>)}
+              </select>
+            </label>
+          </div>
+          <button type="button" className="register-clear" disabled={!filterCount} onClick={() => {
+            setFilterDepartment('all');
+            setFilterStatus('all');
+            setFilterUrgency('all');
+            setFilterYear('all');
+          }}>{t.registerClearFilters}</button>
+        </RegisterMenu>
+        {isAdmin && (createTypes.length === 1 ? (
+          <button type="button" className="register-tool btn-primary" aria-label={createLabels[createTypes[0]]}
+            title={createLabels[createTypes[0]]} onClick={() => onOpenCreate(createTypes[0])}>
+            <Plus size={15} />{t.registerAdd}
           </button>
-
-          {isAdmin && (
-            <button
-              className="btn btn-secondary"
-              style={{ fontSize: 13, padding: '7px 12px' }}
-              onClick={() => setIsExcelModalOpen(true)}
-              title={t.importDocsTooltip}
-            >
-              <Upload size={15} style={{ marginRight: 6 }} />
-              {t.importExcel}
-            </button>
-          )}
-
-          {isAdmin && createTypes.map(createType => (
-            <button
-              key={createType}
-              className="btn btn-primary"
-              style={{ fontSize: 13, padding: '7px 14px' }}
-              onClick={() => onOpenCreate(createType)}
-            >
-              <Plus size={15} style={{ marginRight: 6 }} />
-              {createLabels[createType]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Internal register: folders for all / incoming / outgoing */}
-      {subTab === 'internal' && (
-        <div className="register-folders" role="tablist" aria-label={t.tabInternalDocs}>
-          {([
-            { key: 'all', filter: 'docs_internal', label: t.internalFolderAll, count: internalTotal },
-            { key: 'incoming', filter: 'docs_internal_incoming', label: t.internalIncomingTab, count: internalIncomingTotal },
-            { key: 'outgoing', filter: 'docs_internal_outgoing', label: t.internalOutgoingTab, count: internalOutgoingTotal },
-          ] as const).map(folder => {
-            const open = internalFolder === folder.key;
-            return (
-              <button
-                key={folder.key}
-                type="button"
-                role="tab"
-                aria-selected={open}
-                className={`register-folder${open ? ' open' : ''}`}
-                onClick={() => onSelectFilter?.(folder.filter)}
-              >
-                {open ? <FolderOpen size={18} /> : <Folder size={18} />}
-                <span>{folder.label}</span>
-                <span className="register-folder-count">{folder.count}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Filter and Search Bar */}
-      <div className="table-filter-bar">
-        {/* Search Input */}
-        <div style={{ position: 'relative', flex: '1 1 240px', minWidth: 200 }}>
-          <Search
-            size={14}
-            color="var(--text-muted)"
-            style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }}
-          />
-          <input
-            type="text"
-            className="search-input"
-            style={{ width: '100%', paddingLeft: 32, fontSize: 13, height: 34 }}
-            placeholder={t.searchDocPlaceholder}
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-          />
-        </div>
-
-        {/* Department Filter */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Filter size={14} color="var(--text-muted)" />
-          <select
-            className="filter-select"
-            style={{ height: 34, fontSize: 13, padding: '0 8px', borderRadius: 6 }}
-            value={filterDepartment}
-            onChange={e => setFilterDepartment(e.target.value)}
-          >
-            <option value="all">{t.allDepartments}</option>
-            {departments.map(d => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Status Filter */}
-        <select
-          className="filter-select"
-          style={{ height: 34, fontSize: 13, padding: '0 8px', borderRadius: 6 }}
-          value={filterStatus}
-          onChange={e => setFilterStatus(e.target.value)}
-        >
-          <option value="all">{t.allStatusesOption}</option>
-          <option value="overdue">{t.overdueStatusOption}</option>
-          <option value="urgent">{t.expiringStatusOption}</option>
-          <option value="completed">{t.completedStatusOption}</option>
-          {statuses.map(s => (
-            <option key={s} value={s}>
-              {statusLabel(t, s)}
-            </option>
-          ))}
-        </select>
-
-        {/* Urgency Filter */}
-        <select
-          className="filter-select"
-          style={{ height: 34, fontSize: 13, padding: '0 8px', borderRadius: 6 }}
-          value={filterUrgency}
-          onChange={e => setFilterUrgency(e.target.value)}
-        >
-          <option value="all">{t.allUrgencyOption}</option>
-          {Object.entries(URGENCY_KEYS).map(([value, key]) => (
-            <option key={value} value={value}>
-              {t[key]}
-            </option>
-          ))}
-        </select>
-
-        {/* Year Filter */}
-        <select
-          className="filter-select"
-          style={{ height: 34, fontSize: 13, padding: '0 8px', borderRadius: 6 }}
-          value={filterYear}
-          onChange={e => setFilterYear(e.target.value)}
-        >
-          <option value="all">{t.allYearsOption}</option>
-          {yearsList.map(y => (
-            <option key={y} value={y}>
-              {t.yearFormat} {y}
-            </option>
-          ))}
-        </select>
-
-        {searchTerm && (
-          <button
-            className="btn btn-ghost"
-            style={{ fontSize: 12, height: 34, padding: '0 8px' }}
-            onClick={() => setSearchTerm('')}
-          >
-            {t.clearSearchBtn}
-          </button>
-        )}
+        ) : (
+          <RegisterMenu variant="create" label={t.addNew} trigger={<><Plus size={15} />{t.registerAdd}<ChevronDown size={12} /></>}>
+            {createTypes.map(type => <button type="button" key={type} onClick={() => onOpenCreate(type)}>{createLabels[type]}</button>)}
+          </RegisterMenu>
+        ))}
+        <RegisterMenu label={t.actionsHeader} trigger={<Ellipsis size={18} />}>
+          <button type="button" onClick={handleExportExcel}><FileSpreadsheet size={16} />{t.exportExcel} ({filteredDocs.length})</button>
+          {isAdmin && <button type="button" onClick={() => setIsExcelModalOpen(true)}><Upload size={16} />{t.importExcel}</button>}
+          {subTab !== 'internal' && stats && <DocumentStatsBar compact stats={stats} currentFilter={currentFilter} onSelectFilter={onSelectFilter} />}
+        </RegisterMenu>
       </div>
 
       {/* Main Excel Spreadsheet Table */}
@@ -623,20 +477,20 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
             <thead>
               <tr>
                 <th style={{ width: 48, textAlign: 'center' }}>{t.stt}</th>
-                <th style={{ width: 125 }}>{t.docIncomingNumberCol}</th>
+                <th className="register-number" style={{ width: 125 }}>{t.docIncomingNumberCol}</th>
                 <th style={{ width: 95 }}>{t.docIncomingDateCol}</th>
                 <th style={{ width: 140 }}>{t.docOriginalNumberCol}</th>
                 <th style={{ width: 100 }}>{t.docOriginalDateCol}</th>
                 <th style={{ width: 180 }}>{t.docIssuerCol}</th>
                 <th style={{ width: 105 }}>{t.docTypeCol}</th>
-                <th style={{ minWidth: 260 }}>{t.docTitleCol}</th>
+                <th className="register-title" style={{ minWidth: 260 }}>{t.docTitleCol}</th>
                 <th style={{ width: 90 }}>{t.docUrgencyCol}</th>
                 <th style={{ width: 135 }}>{t.docHandlerDeptCol}</th>
                 <th style={{ width: 125 }}>{t.docHandlerCol}</th>
                 <th style={{ width: 95 }}>{t.docDueDateCol}</th>
                 <th style={{ width: 140 }}>{t.docStatusCol}</th>
                 <th style={{ width: 125 }}>{t.docReplyNumberCol}</th>
-                <th style={{ minWidth: 200 }}>{t.docDirectiveCol}</th>
+                <th className="register-directive">{t.docDirectiveCol}</th>
                 <th style={{ width: 110 }}>{t.docStorageLocationCol}</th>
                 <th style={{ width: 80, textAlign: 'center' }}>{t.actionsHeader}</th>
               </tr>
@@ -663,14 +517,14 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                     </td>
 
                     {/* 2. Số đến */}
-                    <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                    <td className="register-number" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                       <span className="mono-code" style={{ fontSize: 12 }}>
                         {doc.document_number}
                       </span>
                     </td>
 
                     {/* 3. Ngày đến */}
-                    <td style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    <td className="register-date" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                       {doc.received_date || '—'}
                     </td>
 
@@ -680,7 +534,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                     </td>
 
                     {/* 5. Ngày VB gốc */}
-                    <td style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    <td className="register-date" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                       {doc.issue_date || '—'}
                     </td>
 
@@ -697,10 +551,10 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                     </td>
 
                     {/* 8. Trích yếu */}
-                    <td>
-                      <div className="table-title">{doc.title}</div>
+                    <td className="register-title">
+                      <div className="table-title" title={doc.title}>{doc.title}</div>
                       {doc.file_name && (
-                        <span className="table-file-badge">
+                        <span className="table-file-badge" title={doc.file_name}>
                           📎 {doc.file_name}
                         </span>
                       )}
@@ -759,7 +613,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                           title={t.deleteRecordTooltip}
                           onClick={() => onDeleteDocument(doc)}
                         >
-                          <Trash2 size={14} color="#BE123C" />
+                          <Trash2 size={14} color="var(--urgent-text)" />
                         </button>
                       </div>
                     </td>
@@ -776,13 +630,13 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
             <thead>
               <tr>
                 <th style={{ width: 48, textAlign: 'center' }}>{t.stt}</th>
-                <th style={{ width: 150 }}>{t.docOutgoingNumberCol}</th>
+                <th className="register-number" style={{ width: 150 }}>{t.docOutgoingNumberCol}</th>
                 <th style={{ width: 100 }}>{t.docOutgoingDateCol}</th>
                 <th style={{ width: 105 }}>{t.docTypeCol}</th>
                 <th style={{ width: 140 }}>{t.docDraftingDeptCol}</th>
                 <th style={{ width: 125 }}>{t.docDrafterCol}</th>
                 <th style={{ width: 125 }}>{t.docSignerCol}</th>
-                <th style={{ minWidth: 280 }}>{t.docTitleCol}</th>
+                <th className="register-title" style={{ minWidth: 280 }}>{t.docTitleCol}</th>
                 <th style={{ width: 180 }}>{t.docRecipientCol}</th>
                 <th style={{ width: 90 }}>{t.docUrgencyCol}</th>
                 <th style={{ width: 130 }}>{t.docReplyToIncomingCol}</th>
@@ -814,14 +668,14 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                     </td>
 
                     {/* 2. Số đi */}
-                    <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                    <td className="register-number" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                       <span className="mono-code" style={{ fontSize: 12 }}>
                         {doc.document_number}
                       </span>
                     </td>
 
                     {/* 3. Ngày ban hành */}
-                    <td style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    <td className="register-date" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                       {doc.issue_date || '—'}
                     </td>
 
@@ -848,10 +702,10 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                     </td>
 
                     {/* 8. Trích yếu nội dung */}
-                    <td>
-                      <div className="table-title">{doc.title}</div>
+                    <td className="register-title">
+                      <div className="table-title" title={doc.title}>{doc.title}</div>
                       {doc.file_name && (
-                        <span className="table-file-badge">
+                        <span className="table-file-badge" title={doc.file_name}>
                           📎 {doc.file_name}
                         </span>
                       )}
@@ -900,7 +754,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                           title={t.deleteRecordTooltip}
                           onClick={() => onDeleteDocument(doc)}
                         >
-                          <Trash2 size={14} color="#BE123C" />
+                          <Trash2 size={14} color="var(--urgent-text)" />
                         </button>
                       </div>
                     </td>
@@ -918,11 +772,11 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
               <tr>
                 <th style={{ width: 48, textAlign: 'center' }}>{t.stt}</th>
                 <th style={{ width: 95, textAlign: 'center' }}>{t.docClassificationCol}</th>
-                <th style={{ width: 140 }}>{t.docNumberCol}</th>
+                <th className="register-number" style={{ width: 140 }}>{t.docNumberCol}</th>
                 <th style={{ width: 130 }}>{t.docLinkedNumberCol}</th>
                 <th style={{ width: 100 }}>{t.docDateCol}</th>
                 <th style={{ width: 105 }}>{t.docTypeCol}</th>
-                <th style={{ minWidth: 270 }}>{t.docTitleCol}</th>
+                <th className="register-title" style={{ minWidth: 270 }}>{t.docTitleCol}</th>
                 <th style={{ width: 180 }}>{t.docIssuerRecipientCol}</th>
                 <th style={{ width: 130 }}>{t.departmentCol}</th>
                 <th style={{ width: 130 }}>{t.docInChargeCol}</th>
@@ -966,11 +820,11 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                       {/* 2. Phân loại */}
                       <td style={{ textAlign: 'center' }}>
                         {isInternal && !isDecision ? (
-                          <span className="status-badge success" style={{ fontSize: 11 }}>
+                          <span className="status-badge warning" style={{ fontSize: 11 }}>
                             {documentTypeLabel(t, doc.doc_type)}
                           </span>
                         ) : isOutgoing ? (
-                          <span className="status-badge blue" style={{ fontSize: 11 }}>
+                          <span className="status-badge gray" style={{ fontSize: 11 }}>
                             {t.badgeOutgoing}
                           </span>
                         ) : isDecision ? (
@@ -978,14 +832,14 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                             {t.badgeDecision}
                           </span>
                         ) : (
-                          <span className="status-badge green" style={{ fontSize: 11 }}>
+                          <span className="status-badge gray" style={{ fontSize: 11 }}>
                             {doc.doc_type === 'incoming' ? t.badgeIncoming : documentTypeLabel(t, doc.doc_type)}
                           </span>
                         )}
                       </td>
 
                       {/* 3. Số hiệu VB */}
-                      <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                      <td className="register-number" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                         <span className="mono-code" style={{ fontSize: 12 }}>
                           {doc.document_number}
                         </span>
@@ -1003,7 +857,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                       </td>
 
                       {/* 5. Ngày VB */}
-                      <td style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                      <td className="register-date" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                         {doc.received_date || doc.issue_date || '—'}
                       </td>
 
@@ -1015,10 +869,10 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                       </td>
 
                       {/* 7. Trích yếu */}
-                      <td>
-                        <div className="table-title">{doc.title}</div>
+                      <td className="register-title">
+                        <div className="table-title" title={doc.title}>{doc.title}</div>
                         {doc.file_name && (
-                          <span className="table-file-badge">
+                          <span className="table-file-badge" title={doc.file_name}>
                             📎 {doc.file_name}
                           </span>
                         )}
@@ -1069,7 +923,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                               title={t.deleteRecordTooltip}
                               onClick={() => onDeleteDocument(doc)}
                             >
-                              <Trash2 size={14} color="#BE123C" />
+                              <Trash2 size={14} color="var(--urgent-text)" />
                             </button>
                           )}
                         </div>
@@ -1089,9 +943,10 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
           {t.docFooterDisplaying} <strong>{filteredDocs.length}</strong> / {documents.length} {t.docFooterDocsUnit}
           {filterDepartment !== 'all' && ` · ${t.departmentCol}: ${filterDepartment}`}
           {filterStatus !== 'all' && ` · ${t.docStatusCol}: ${filterStatus}`}
+          {filterUrgency !== 'all' && ` · ${t.docUrgencyCol}: ${urgencyLabel(t, filterUrgency)}`}
           {filterYear !== 'all' && ` · ${t.yearFormat}: ${filterYear}`}
         </div>
-        <div style={{ display: 'flex', gap: 16 }}>
+        <div className="register-footer-hints">
           <span>{t.docFooterClickHint}</span>
           <span>{t.docFooterShortcutHint}</span>
         </div>

@@ -199,7 +199,9 @@ export function parseCurrentLocation(customPath?: string, customHash?: string): 
 
     if (second === 'table') {
       state.viewMode = 'doc_table';
-      state.currentFilter = 'docs_all';
+      state.currentFilter = parts[2] === 'incoming' || parts[2] === 'outgoing'
+        ? parseCurrentLocation('/documents/' + parts.slice(2).join('/')).currentFilter
+        : 'docs_all';
       return state;
     }
 
@@ -313,6 +315,10 @@ export function buildRouteUrl(params: {
   }
 
   if (viewMode === 'doc_table' && !currentFilter.startsWith('docs_internal')) {
+    if (currentFilter.startsWith('docs_incoming') || currentFilter.startsWith('docs_outgoing')) {
+      return buildRouteUrl({ viewMode: 'split', currentFilter }).replace('/documents/', '/documents/table/');
+    }
+    if (currentFilter === 'docs_decision') return '/documents/internal';
     return '/documents/table';
   }
 

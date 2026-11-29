@@ -336,7 +336,7 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
 
-        {(user?.role === 'admin' || user?.can_access_labor_contracts) && (
+        {(user?.role === 'admin' ? viewMode !== 'doc_table' : user?.can_access_labor_contracts) && (
           <button type="button" className="btn-primary" onClick={onOpenCreate} aria-label={t.addNew} title={t.addNew}>
             <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
             <span className="header-label">{t.addNew}</span>

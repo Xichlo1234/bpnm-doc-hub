@@ -129,10 +129,16 @@ expiringSoon3dStat,Sắp đến hạn (≤3d),Expiring Soon (≤3d),ជិតដ
 onTimeRateStat,Đúng hạn,On Time,ទាន់ពេលវេលា
 completedStatSuffix,hoàn thành,completed,បានបញ្ចប់
 filterByLabel,Lọc theo:,Filter by:,ត្រងតាម:
-tabIncomingDocs,📥 Sổ Công Văn Đến,📥 Incoming Log,📥 សៀវភៅលិខិតចូល
-tabOutgoingDocs,📤 Sổ Công Văn Đi,📤 Outgoing Log,📤 សៀវភៅលិខិតចេញ
-tabInternalDocs,📋 VB Nội Bộ & QĐ,📋 Internal & Decisions,📋 ផ្ទៃក្នុង & សេចក្តីសម្រេច
-tabSearchAll,🔍 Tra Cứu Toàn Bộ,🔍 All Records Search,🔍 ស្វែងរកឯកសារទាំងអស់
+tabIncomingDocs,Sổ đến,Incoming register,បញ្ជីលិខិតចូល
+tabOutgoingDocs,Sổ đi,Outgoing register,បញ្ជីលិខិតចេញ
+tabInternalDocs,Sổ nội bộ,Internal register,បញ្ជីផ្ទៃក្នុង
+tabSearchAll,Tra cứu toàn bộ,All documents,ឯកសារទាំងអស់
+registerAll,Tất cả,All,ទាំងអស់
+registerIncoming,Đến,Incoming,ចូល
+registerOutgoing,Đi,Outgoing,ចេញ
+registerSearch,Tìm trong sổ…,Search this register…,ស្វែងរកក្នុងបញ្ជី…
+registerAdd,Thêm,Add,បន្ថែម
+registerClearFilters,Xóa bộ lọc,Clear filters,សម្អាតតម្រង
 createIncomingBtn,Tiếp nhận CV Đến,Receive Incoming Doc,ទទួលលិខិតចូល
 createOutgoingBtn,Phát hành CV Đi,Issue Outgoing Doc,ចេញលិខិតចេញ
 searchDocPlaceholder,"Tìm số đến/đi, số gốc, trích yếu, cơ quan, người xử lý, chỉ đạo...","Search doc number, original code, title, issuer, handler...","ស្វែងរកលេខលិខិត, លេខដើម, ក្បាលរឿង, ស្ថាប័នផ្ញើ, អ្នកចាត់ចែង..."

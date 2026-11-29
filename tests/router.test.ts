@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest';
+import { NAV_GROUPS } from '../src/client/src/components/Sidebar.tsx';
 import { parseCurrentLocation, buildRouteUrl } from '../src/client/src/services/router.ts';
 
 describe('Client Router & URL Management', () => {
+  it.each(NAV_GROUPS.filter(group => ['incoming', 'outgoing', 'internal'].includes(group.id))
+    .flatMap(group => group.items.map(item => item.filter)))('restores the table and folder for %s', currentFilter => {
+    const url = buildRouteUrl({ viewMode: 'doc_table', currentFilter });
+    expect(parseCurrentLocation(url)).toMatchObject({ viewMode: 'doc_table', currentFilter });
+  });
+
   it('opens the workspace home at root and preserves the all-records route', () => {
     const route = parseCurrentLocation('/');
     expect(route.viewMode).toBe('home');
