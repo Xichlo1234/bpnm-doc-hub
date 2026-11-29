@@ -233,7 +233,15 @@ describe('Security: files', () => {
     expect(cookie).toMatch(/^sgii_session=/);
     const { file_key } = (await (await uploadFile('a.pdf', 'pdf')).json()) as any;
 
-    expect((await anon(`/api/files/${file_key}`, { headers: { Cookie: cookie } })).status).toBe(200);
+    const inline = await anon(`/api/files/${file_key}`, { headers: { Cookie: cookie } });
+    expect(inline.status).toBe(200);
+    expect(inline.headers.get('Content-Type')).toBe('application/pdf');
+    expect(inline.headers.get('Content-Disposition')).toMatch(/^inline/);
+    const download = await anon(`/api/files/${file_key}?download=1`, { headers: { Cookie: cookie } });
+    expect(download.status).toBe(200);
+    expect(download.headers.get('Content-Disposition')).toMatch(/^attachment/);
+    expect(await download.text()).toBe(await inline.text());
+    expect((await anon(`/api/files/${file_key}?download=1`)).status).toBe(401);
     expect((await anon('/api/documents', { headers: { Cookie: cookie } })).status).toBe(401);
   });
 

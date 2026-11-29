@@ -943,6 +943,13 @@ body {
   gap: 14px;
 }
 
+.mobile-pdf-card { flex: none; padding: 0; overflow: hidden; gap: 0; }
+.mobile-pdf-card .mobile-pdf-icon + span { min-width: 0; }
+.mobile-pdf-icon { display: inline-grid; flex: none; justify-items: center; gap: 2px; padding: 8px; border-radius: var(--k-radius-sm); background: var(--accent-light); color: var(--accent-primary); font-size: 10px; font-weight: 700; }
+.mobile-pdf-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 18px; }
+.mobile-pdf-actions a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; text-decoration: none; }
+.mobile-pdf-actions a:hover { box-shadow: 0 0 12px var(--k-gold-glow); }
+
 .preview-viewer-container {
   min-height: 380px;
   background: var(--bg-page);

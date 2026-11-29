@@ -20,11 +20,11 @@ export const filesRouter = new Hono();
 
 // Files are private: never cache in shared caches, never sniff, and never render active content
 // (SVG/HTML) inline on our origin where it could run script with the user's session.
-function fileResponseHeaders(mimeType: string, filename: string, size?: number): Record<string, string> {
+function fileResponseHeaders(mimeType: string, filename: string, size?: number, download = false): Record<string, string> {
   const active = isActiveContentType(mimeType);
   const headers: Record<string, string> = {
     'Content-Type': mimeType,
-    'Content-Disposition': `${active ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    'Content-Disposition': `${active || download ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(filename)}`,
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
   };
@@ -123,7 +123,7 @@ filesRouter.get('/:key{.+}', async (c) => {
   }
   // The original file name as uploaded (local disk storage only knows the stored name)
   const registered = await getUploadRow(await getDatabase(c.env), key).catch(() => null);
-  const headers = new Headers(fileResponseHeaders(getMimeType(key), registered?.original_name || file.filename, file.size));
+  const headers = new Headers(fileResponseHeaders(getMimeType(key), registered?.original_name || file.filename, file.size, c.req.query('download') === '1'));
   if (file.etag) headers.set('ETag', file.etag);
   return new Response(file.body as any, { headers });
 });
