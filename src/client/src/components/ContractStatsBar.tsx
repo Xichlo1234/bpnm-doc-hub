@@ -164,38 +164,19 @@ export const ContractStatsBar: React.FC<ContractStatsBarProps> = ({
       {statItems.map(item => {
         const isActive = currentFilter === item.id;
         return (
-          <div
-            key={item.id}
-            onClick={() => onSelectFilter(item.id)}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 4,
-              padding: '10px 12px',
-              borderRadius: 'var(--radius-md)',
-              background: isActive ? 'var(--accent-light)' : 'var(--bg-surface-subtle)',
-              border: `1px solid ${isActive ? 'var(--accent-primary)' : 'var(--border-subtle)'}`,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-            onMouseEnter={e => {
-              if (!isActive) e.currentTarget.style.borderColor = 'var(--border-strong)';
-            }}
-            onMouseLeave={e => {
-              if (!isActive) e.currentTarget.style.borderColor = 'var(--border-subtle)';
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <button type="button" key={item.id} className="kt-stat-contract" aria-pressed={isActive}
+            onClick={() => onSelectFilter(item.id)}>
+            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)' }}>
                 {item.label}
               </span>
               {item.icon}
-            </div>
+            </span>
 
-            <div style={{ fontSize: 18, fontWeight: 700, color: item.color }}>
+            <span style={{ fontSize: 18, fontWeight: 700, color: item.color }}>
               {item.count}
-            </div>
-          </div>
+            </span>
+          </button>
         );
       })}
     </div>

@@ -63,7 +63,7 @@ export const WorkflowPanel: React.FC<WorkflowPanelProps> = ({ doc, canEdit, onUp
       {canEdit && allowed.length > 0 && (
         <div className="workflow-actions">
           {allowed.map((code) => (
-            <button key={code} type="button" className={target === code ? 'btn btn-sm btn-primary' : 'btn btn-sm'} onClick={() => setTarget(code)}>
+            <button key={code} type="button" className={target === code ? 'kt-btn kt-btn--sm kt-btn--primary' : 'kt-btn kt-btn--sm'} onClick={() => setTarget(code)}>
               <ArrowRight size={13} />
               <span>{tf('wfMoveTo', { stage: stageLabel(code) })}</span>
             </button>
@@ -99,10 +99,10 @@ export const WorkflowPanel: React.FC<WorkflowPanelProps> = ({ doc, canEdit, onUp
             <input className="form-input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           </label>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6 }}>
-            <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={submit}>
+            <button type="button" className="kt-btn kt-btn--sm kt-btn--primary" disabled={busy} onClick={submit}>
               {t.wfConfirm}
             </button>
-            <button type="button" className="btn btn-sm" onClick={() => setTarget(null)}>
+            <button type="button" className="kt-btn kt-btn--sm" onClick={() => setTarget(null)}>
               {t.cancel}
             </button>
           </div>

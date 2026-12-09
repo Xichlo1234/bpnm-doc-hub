@@ -554,42 +554,18 @@ export const ContractForm: React.FC<{ f: CreateFormState }> = ({ f }) => {
           <label className="form-label" style={{ margin: 0, fontWeight: 700 }}>
             {t.contractAttachmentSection}
           </label>
-          <div style={{ display: 'flex', gap: 4, background: 'var(--bg-surface)', padding: 3, borderRadius: 6, border: '1px solid var(--border-subtle)' }}>
+          <div className="kt-segmented">
             <button
               type="button"
               onClick={() => setContractAttachMode('link')}
-              style={{
-                border: 'none',
-                background: contractAttachMode === 'link' ? 'var(--accent-primary)' : 'transparent',
-                color: contractAttachMode === 'link' ? '#fff' : 'var(--text-secondary)',
-                borderRadius: 4,
-                padding: '4px 10px',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-              }}
+              className="kt-segment" aria-pressed={contractAttachMode === 'link'}
             >
               <Link2 size={12} /> {t.pasteDriveLinkMode}
             </button>
             <button
               type="button"
               onClick={() => setContractAttachMode('upload')}
-              style={{
-                border: 'none',
-                background: contractAttachMode === 'upload' ? 'var(--accent-primary)' : 'transparent',
-                color: contractAttachMode === 'upload' ? '#fff' : 'var(--text-secondary)',
-                borderRadius: 4,
-                padding: '4px 10px',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-              }}
+              className="kt-segment" aria-pressed={contractAttachMode === 'upload'}
             >
               <UploadCloud size={12} /> {t.uploadFileMode}
             </button>

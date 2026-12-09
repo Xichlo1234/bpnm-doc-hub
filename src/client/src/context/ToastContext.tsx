@@ -50,7 +50,7 @@ export const ToastHost: React.FC = () => {
           <div key={toast.id} className={`toast toast-${toast.kind}`} role={toast.kind === 'error' ? 'alert' : undefined}>
             <Icon size={16} />
             <span>{toast.text}</span>
-            <button type="button" className="toast-close" onClick={() => dismiss(toast.id)} aria-label="×">
+            <button type="button" className="kt-dismiss" onClick={() => dismiss(toast.id)} aria-label="×">
               <X size={14} />
             </button>
           </div>

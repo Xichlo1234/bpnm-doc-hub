@@ -97,7 +97,7 @@ export function CodeWizard({
   }
   return (
     <section className="guide-card wizard">
-      <div className="guide-mode">
+      <div className="kt-mode">
         {[g.sample, g.live].map((label, i) => (
           <button key={label} aria-pressed={sample === (i === 0)} onClick={() => switchMode(i === 0)}>
             {label}
@@ -156,7 +156,7 @@ export function CodeWizard({
               {!sample && !options.length && (
                 <p role="status">
                   {failed ? g.failed : catalog ? g.empty : g.loading}
-                  {failed && <button onClick={() => setAttempt((v) => v + 1)}>{g.retry}</button>}
+                  {failed && <button className="kt-retry" onClick={() => setAttempt((v) => v + 1)}>{g.retry}</button>}
                 </p>
               )}
             </>
@@ -205,17 +205,17 @@ export function CodeWizard({
           </p>
         ))}
       <div className="wizard-actions">
-        <button className="btn btn-ghost" disabled={!step} onClick={() => setStep(step - 1)}>
+        <button className="kt-btn kt-btn--ghost" disabled={!step} onClick={() => setStep(step - 1)}>
           <ArrowLeft size={16} />
           {g.prev}
         </button>
         {step < 4 ? (
-          <button className="btn btn-primary" disabled={!valid} onClick={() => setStep(step + 1)}>
+          <button className="kt-btn kt-btn--primary" disabled={!valid} onClick={() => setStep(step + 1)}>
             {g.next}
             <ArrowRight size={16} />
           </button>
         ) : (
-          <button className="btn btn-primary" disabled={!code} onClick={copy}>
+          <button className="kt-btn kt-btn--primary" disabled={!code} onClick={copy}>
             <Copy size={16} />
             {g.copy}
           </button>

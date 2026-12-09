@@ -84,7 +84,7 @@ export const TrashView: React.FC<{ onChanged?: () => void }> = ({ onChanged }) =
           </h2>
           <p>{t.trashSubtitle}</p>
         </div>
-        <button type="button" className="btn btn-sm" onClick={runCheck}>
+        <button type="button" className="kt-btn kt-btn--sm" onClick={runCheck}>
           <ShieldCheck size={14} />
           <span>{t.reconRun}</span>
         </button>
@@ -128,11 +128,11 @@ export const TrashView: React.FC<{ onChanged?: () => void }> = ({ onChanged }) =
                   <td>{r.title}</td>
                   <td>{formatSystemDateTime(r.deleted_at)}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <button type="button" className="btn btn-sm" onClick={() => restore(r)}>
+                    <button type="button" className="kt-btn kt-btn--sm" onClick={() => restore(r)}>
                       <RotateCcw size={13} />
                       <span>{t.trashRestore}</span>
                     </button>{' '}
-                    <button type="button" className="btn btn-sm btn-danger" onClick={() => purge(r)}>
+                    <button type="button" className="kt-btn kt-btn--sm kt-btn--danger" onClick={() => purge(r)}>
                       <Trash2 size={13} />
                       <span>{t.trashPurge}</span>
                     </button>

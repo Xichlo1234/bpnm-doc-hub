@@ -135,7 +135,7 @@ export const AuditLogView: React.FC = () => {
 
         <button
           onClick={fetchLogs}
-          className="btn-secondary"
+          className="kt-btn--secondary"
           disabled={isLoading}
           style={{ display: 'flex', alignItems: 'center', gap: 6 }}
         >

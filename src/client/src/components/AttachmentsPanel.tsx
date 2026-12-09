@@ -92,12 +92,12 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({ recordType, 
           <Paperclip size={14} /> {t.attTitle}
         </h3>
         <div style={{ display: 'flex', gap: 6 }}>
-          <button type="button" className="btn btn-sm" onClick={() => setShowVersions((v) => !v)}>
+          <button type="button" className="kt-btn kt-btn--sm" onClick={() => setShowVersions((v) => !v)}>
             {showVersions ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             <span>{showVersions ? t.attHideVersions : t.attShowVersions}</span>
           </button>
           {canEdit && (
-            <button type="button" className="btn btn-sm btn-primary" disabled={Boolean(busy)} onClick={() => pick(null)}>
+            <button type="button" className="kt-btn kt-btn--sm kt-btn--primary" disabled={Boolean(busy)} onClick={() => pick(null)}>
               <Upload size={13} />
               <span>{busy === 'new' ? `${t.attUploading} ${progress}%` : t.attAdd}</span>
             </button>
@@ -132,10 +132,10 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({ recordType, 
               </div>
               {canEdit && att.is_current && (
                 <div className="attachment-actions">
-                  <button type="button" className="btn-icon" title={t.attReplace} disabled={Boolean(busy)} onClick={() => pick(att.id)}>
+                  <button type="button" className="kt-icon" title={t.attReplace} disabled={Boolean(busy)} onClick={() => pick(att.id)}>
                     <RefreshCw size={13} />
                   </button>
-                  <button type="button" className="btn-icon" title={t.attRemove} disabled={Boolean(busy)} onClick={() => remove(att)}>
+                  <button type="button" className="kt-icon" title={t.attRemove} disabled={Boolean(busy)} onClick={() => remove(att)}>
                     <Trash2 size={13} />
                   </button>
                 </div>

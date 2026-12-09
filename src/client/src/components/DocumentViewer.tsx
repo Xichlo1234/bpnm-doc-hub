@@ -153,7 +153,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
               href={googleDriveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-secondary"
+              className="kt-btn--secondary"
               style={{
                 textDecoration: 'none',
                 height: 30,
@@ -179,7 +179,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
             <button
               type="button"
               onClick={onOpenDriveSync}
-              className="btn-secondary"
+              className="kt-btn--secondary"
               style={{ height: 30, padding: '0 10px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 6 }}
               title={t.driveButtonTooltip}
             >
@@ -193,7 +193,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
             <button
               type="button"
               onClick={onTriggerUpload}
-              className="btn-secondary"
+              className="kt-btn--secondary"
               style={{ height: 30, padding: '0 10px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 6 }}
               title={t.uploadAttachmentTooltip}
             >
@@ -210,7 +210,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                 download={fileName || 'document'}
                 target={isExternalLink ? '_blank' : undefined}
                 rel="noopener noreferrer"
-                className="btn-secondary"
+                className="kt-btn--secondary"
                 style={{ textDecoration: 'none', height: 30, padding: '0 10px', fontSize: 11 }}
               >
                 <Download size={13} />
@@ -221,7 +221,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                 href={downloadUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-icon"
+                className="kt-icon"
                 style={{ width: 30, height: 30 }}
                 title={t.openInNewTab}
               >
@@ -235,10 +235,10 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       {/* Main Preview Container */}
       {mobilePdf && downloadUrl ? (
         <div className="mobile-pdf-actions">
-          <a className="btn btn-primary" href={downloadUrl} target="_blank" rel="noopener noreferrer">
+          <a className="kt-btn kt-btn--primary" href={downloadUrl} target="_blank" rel="noopener noreferrer">
             <ExternalLink size={16} aria-hidden="true" />{t.viewPdf}
           </a>
-          <a className="btn btn-secondary" href={downloadUrl.startsWith('/api/files/') ? downloadUrl + '?download=1' : downloadUrl} download={fileName || 'document.pdf'}>
+          <a className="kt-btn kt-btn--secondary" href={downloadUrl.startsWith('/api/files/') ? downloadUrl + '?download=1' : downloadUrl} download={fileName || 'document.pdf'}>
             <Download size={16} aria-hidden="true" />{t.savePdf}
           </a>
         </div>
@@ -262,7 +262,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                     href={downloadUrl!}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-primary"
+                    className="kt-btn--primary"
                     style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                   >
                     <ExternalLink size={14} /> {t.openPdfInNewTab}
@@ -349,7 +349,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                     <button
                       type="button"
                       onClick={onOpenDriveSync}
-                      className="btn-secondary"
+                      className="kt-btn--secondary"
                       style={{ height: 34, padding: '0 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                     >
                       <GoogleDriveIcon size={14} />
@@ -360,7 +360,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   <a
                     href={downloadUrl!}
                     download={fileName || 'slides.pptx'}
-                    className="btn-primary"
+                    className="kt-btn--primary"
                     style={{ textDecoration: 'none', height: 34, padding: '0 16px', fontSize: 12 }}
                   >
                     <Download size={14} />
@@ -384,7 +384,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
               href={downloadUrl!}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-primary"
+              className="kt-btn--primary"
               style={{ display: 'inline-flex', textDecoration: 'none', height: 36, padding: '0 18px' }}
             >
               <ExternalLink size={14} />
@@ -430,7 +430,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
               <a
                 href={downloadUrl!}
                 download={fileName || 'tai-lieu'}
-                className="btn-primary"
+                className="kt-btn--primary"
                 style={{ textDecoration: 'none', height: 36, padding: '0 16px', fontSize: 12 }}
               >
                 <Download size={14} />
@@ -441,7 +441,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                 <button
                   type="button"
                   onClick={onOpenDriveSync}
-                  className="btn-secondary"
+                  className="kt-btn--secondary"
                   style={{ height: 36, padding: '0 14px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                 >
                   <GoogleDriveIcon size={14} />
@@ -527,7 +527,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   <button
                     type="button"
                     onClick={onTriggerUpload}
-                    className="btn btn-primary"
+                    className="kt-btn kt-btn--primary"
                     style={{ height: 34, padding: '0 14px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                   >
                     <UploadCloud size={14} />
@@ -539,7 +539,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   <button
                     type="button"
                     onClick={onOpenDriveSync}
-                    className="btn btn-secondary"
+                    className="kt-btn kt-btn--secondary"
                     style={{ height: 34, padding: '0 14px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                   >
                     <GoogleDriveIcon size={14} />

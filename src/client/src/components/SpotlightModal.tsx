@@ -109,7 +109,7 @@ export const SpotlightModal: React.FC<SpotlightModalProps> = ({
           {query && (
             <button
               onClick={() => handleQueryChange('')}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+              className="kt-search-clear"
             >
               <X size={16} />
             </button>

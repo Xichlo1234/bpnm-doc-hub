@@ -114,13 +114,13 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="top-header">
       {onOpenNav && (
-        <button type="button" className="btn-icon nav-toggle" onClick={onOpenNav} title={t.navOpenMenu}
+        <button type="button" className="kt-icon nav-toggle" onClick={onOpenNav} title={t.navOpenMenu}
           aria-label={t.navOpenMenu} aria-expanded={isNavOpen} aria-controls="workspace-navigation">
           <Menu size={18} />
         </button>
       )}
       {/* Brand Logo */}
-      <button type="button" className="brand-section brand-home-button" onClick={onOpenHome} aria-label={t.homeNav}>
+      <button type="button" className="brand-section kt-brand" onClick={onOpenHome} aria-label={t.homeNav}>
         <span className="brand-logo">
           <FileText size={20} strokeWidth={2.2} aria-hidden="true" />
         </span>
@@ -131,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({
       </button>
 
       {/* Central Spotlight Search Trigger */}
-      <button type="button" className="spotlight-trigger" onClick={onOpenSpotlight} aria-label={t.search}>
+      <button type="button" className="kt-search-trigger" onClick={onOpenSpotlight} aria-label={t.search}>
         <span className="spotlight-label">
           <Search size={16} aria-hidden="true" />
           <span>{t.searchPlaceholder}</span>
@@ -145,7 +145,7 @@ export const Header: React.FC<HeaderProps> = ({
         {!['home', 'guide', 'install'].includes(viewMode) && <label className="view-select-wrap" title={t.viewModeLabel}>
           <span className="sr-only">{t.viewModeLabel}</span>
           <select
-            className="view-select"
+            className="kt-view-select"
             aria-label={t.viewModeLabel}
             value={viewMode === 'partners' || viewMode === 'settings' ? '' : viewMode}
             onChange={(e) => onToggleViewMode(e.target.value as ViewMode)}
@@ -161,7 +161,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="header-notifications" ref={notifDropdownRef}>
           <button
             type="button"
-            className="btn-icon"
+            className="kt-icon"
             onClick={() => { setIsNotifOpen((open) => !open); setIsUserMenuOpen(false); }}
             title={t.notificationsTitle}
             aria-label={t.notificationsTitle}
@@ -243,19 +243,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {unreadCount > 0 && (
                   <button
                     onClick={handleMarkAllRead}
-                    style={{
-                      border: 'none',
-                      background: 'none',
-                      color: 'var(--accent-primary)',
-                      fontSize: 11,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      flexShrink: 0,
-                      padding: '2px 4px',
-                    }}
+                    className="kt-mark-read"
                   >
                     <CheckCheck size={13} />
                     <span>{t.markAllRead}</span>
@@ -337,7 +325,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {(user?.role === 'admin' ? viewMode !== 'doc_table' : user?.can_access_labor_contracts) && (
-          <button type="button" className="btn-primary" onClick={onOpenCreate} aria-label={t.addNew} title={t.addNew}>
+          <button type="button" className="kt-btn--primary" onClick={onOpenCreate} aria-label={t.addNew} title={t.addNew}>
             <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
             <span className="header-label">{t.addNew}</span>
           </button>
@@ -357,7 +345,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <button
               type="button"
-              className="header-user-badge"
+              className="kt-account"
               ref={userMenuTrigger}
               aria-label={t.userMenuLabel}
               aria-expanded={isUserMenuOpen}
@@ -365,7 +353,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => { setIsUserMenuOpen((open) => !open); setIsNotifOpen(false); }}
               title={t.userMenuLabel}
             >
-              <div className="header-user-avatar">
+              <div className="kt-avatar">
                 <ShieldCheck size={13} aria-hidden="true" />
               </div>
               <span className="header-label">{user.username}</span>
@@ -380,13 +368,13 @@ export const Header: React.FC<HeaderProps> = ({
                     {Object.entries(LANGUAGE_NAMES).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
                   </select>
                 </label>
-                <button type="button" className="user-menu-item" onClick={onToggleTheme}>
+                <button type="button" className="kt-account-item" onClick={onToggleTheme}>
                   {theme === 'dark' ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
                   {theme === 'dark' ? t.lightTheme : t.darkTheme}
                 </button>
                 <button
                   type="button"
-                  className="user-menu-item"
+                  className="kt-account-item"
                   onClick={() => {
                     setIsUserMenuOpen(false);
                     setIsPasswordOpen(true);
@@ -395,7 +383,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <KeyRound size={14} aria-hidden="true" />
                   {t.cpwTitle}
                 </button>
-                <button type="button" className="user-menu-item danger" onClick={logout}>
+                <button type="button" className="kt-account-item danger" onClick={logout}>
                   <LogOut size={14} aria-hidden="true" />
                   {t.logout}
                 </button>

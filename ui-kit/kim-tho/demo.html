@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bộ nút Kim–Thổ</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="buttons.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--kt-bg-surface);
+      color: var(--kt-text-primary);
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1440px;
+      margin: auto;
+      padding: clamp(16px, 4vw, 56px);
+    }
+    header,
+    .workbench,
+    .workbench nav {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header {
+      justify-content: space-between;
+      border-bottom: 1px solid var(--kt-border-strong);
+      padding-bottom: 18px;
+    }
+    h1 {
+      margin: 0;
+      font:
+        500 clamp(32px, 5vw, 64px)/1.2 Georgia,
+        serif;
+      letter-spacing: -0.04em;
+    }
+    h2 {
+      margin: 32px 0 12px;
+      font-size: 20px;
+    }
+    .workbench {
+      margin-top: 20px;
+    }
+    .scroll {
+      overflow-x: auto;
+      padding: 6px;
+    }
+    table {
+      width: 100%;
+      min-width: 880px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    th,
+    td {
+      text-align: start;
+      padding: 12px 9px;
+      border-bottom: 1px solid var(--kt-border-subtle);
+    }
+    thead th {
+      color: var(--kt-text-secondary);
+      font-size: 12px;
+    }
+    th:first-child {
+      width: 17%;
+    }
+    tbody th {
+      font-size: 13px;
+      font-weight: 500;
+    }
+    td > div {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 36px;
+    }
+    button,
+    select {
+      font-family: inherit;
+    }
+    [hidden] {
+      display: none;
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Bộ nút Kim–Thổ</h1>
+      <button type="button" class="kt-btn kt-btn--secondary" id="theme">Chuyển sang tối</button>
+    </header>
+    <div class="workbench kt-toolbar">
+      <nav class="kt-tabs" aria-label="Thư mục minh họa">
+        <button class="kt-tab" aria-current="page">Đến <span class="kt-count">12</span></button
+        ><button class="kt-tab">Đi <span class="kt-count">7</span></button>
+      </nav>
+      <div class="kt-segmented" role="group" aria-label="Nguồn tệp">
+        <button class="kt-segment" aria-pressed="true">Liên kết</button
+        ><button class="kt-segment" aria-pressed="false">Tải lên</button>
+      </div>
+      <div class="kt-menu">
+        <button class="kt-tool" id="trigger" aria-controls="panel" aria-expanded="false">
+          Bộ lọc <span class="kt-count">2</span>
+        </button>
+        <div class="kt-menu-panel" id="panel" hidden><button>Tất cả</button><button>Đang xử lý</button></div>
+      </div>
+    </div>
+    <div id="catalog"></div>
+  </main>
+  <script>
+    const groups = [
+      ['Nút', [
+        ['Cơ bản', 'btn', 'Mở'], ['Chính', 'btn btn--primary', 'Thêm'],
+        ['Phụ', 'btn btn--secondary', 'Lưu nháp'], ['Ghost', 'btn btn--ghost', 'Quay lại'],
+        ['Viền', 'btn btn--outline', 'Chi tiết'], ['Nguy hiểm', 'btn btn--danger', 'Xóa'],
+        ['Nhỏ', 'btn btn--primary btn--sm', 'Thêm'], ['Vừa', 'btn btn--primary btn--md', 'Thêm'],
+        ['Lớn', 'btn btn--primary btn--lg', 'Thêm'], ['Biểu tượng', 'icon', 'bell'],
+        ['Biểu tượng tròn', 'icon icon--round', 'shield'], ['Đóng', 'close', '×'],
+        ['Thao tác bằng chữ', 'text-action', 'Xem tất cả'],
+      ]],
+      ['Menu, tab và thanh công cụ', [
+        ['Thêm', 'tool btn--primary', '＋ Thêm'], ['Bộ lọc', 'tool', 'Bộ lọc', 'count'],
+        ['Menu thao tác', 'tool', '⋯'], ['Mục menu', 'menu-item', 'Xuất tệp'],
+        ['Tab', 'tab', 'Đến', 'count'], ['Tab hiện tại', 'tab', 'Đến', 'current'],
+        ['Phân đoạn', 'segment', 'Liên kết'], ['Phân đoạn đã chọn', 'segment', 'Tải lên', 'pressed'],
+      ]],
+      ['Điều hướng', [
+        ['Mục cấp một', 'nav nav-top', 'Tổng quan', 'badge'],
+        ['Mục đã chọn', 'nav nav-top active', 'Tổng quan', 'badge'],
+        ['Mở nhóm', 'nav nav-top nav-toggle-section active-section', 'Hồ sơ', 'expanded'],
+        ['Mục cấp hai', 'nav nav-child', 'Đến'], ['Có cảnh báo', 'nav nav-child', 'Cần xử lý', 'urgent'],
+      ]],
+      ['Lịch', [
+        ['Mở lịch', 'calendar-trigger', '09 tháng 12'], ['Chuyển tháng', 'calendar-icon', '‹'],
+        ['Hôm nay', 'calendar-today', 'Hôm nay'], ['Ngày', 'day', '9'],
+        ['Ngày đã chọn', 'day', '9', 'pressed'], ['Ngoài tháng', 'day day--outside', '30'],
+        ['Ngày lễ', 'day day--holiday', '1'],
+      ]],
+    ];
+    const states = [
+      ['', 'Thường'],
+      ['hover', 'Di chuột'],
+      ['active', 'Nhấn'],
+      ['focus-visible', 'Bàn phím'],
+      ['disabled', 'Vô hiệu'],
+      ['loading', 'Đang tải'],
+    ];
+    const icons = {
+      bell: '<path d="M5 16h14l-2-3V9a5 5 0 0 0-10 0v4z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+      shield: '<path d="m12 3 7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+    };
+    for (const [heading, items] of groups) {
+      const section = document.createElement('section');
+      section.innerHTML =
+        '<h2>' +
+        heading +
+        '</h2><div class="scroll"><table><thead><tr><th>Biến thể</th>' +
+        states.map(([, s]) => '<th scope="col">' + s + '</th>').join('') +
+        '</tr></thead><tbody></tbody></table></div>';
+      for (const [label, classes, caption, kind] of items) {
+        const row = section.querySelector('tbody').insertRow();
+        row.innerHTML = '<th scope="row">' + label + '</th>';
+        for (const [state] of states) {
+          const cell = row.insertCell();
+          const wrap = document.createElement('div');
+          const control = document.createElement('button');
+          control.type = 'button';
+          if (icons[caption])
+            control.innerHTML =
+              '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' +
+              icons[caption] +
+              '</svg>';
+          else control.textContent = caption;
+          control.className = classes
+            .split(' ')
+            .filter(Boolean)
+            .map((c) => (['active', 'active-section'].includes(c) ? c : 'kt-' + c))
+            .join(' ');
+          control.setAttribute('aria-label', label + ' · ' + states.find(([s]) => s === state)[1]);
+          if (classes.split(' ').includes('nav')) {
+            const label = document.createElement('span');
+            label.className = 'kt-nav-label';
+            label.textContent = caption;
+            control.replaceChildren(label);
+          }
+          if (kind === 'expanded') {
+            control.setAttribute('aria-expanded', 'true');
+            const arrow = document.createElement('span');
+            arrow.className = 'kt-chevron';
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = '⌄';
+            control.append(arrow);
+          }
+          if (kind === 'current') control.setAttribute('aria-current', 'page');
+          if (kind === 'pressed') control.setAttribute('aria-pressed', 'true');
+          if (['count', 'current', 'badge', 'urgent'].includes(kind)) {
+            const count = document.createElement('span');
+            count.className = kind === 'urgent' ? 'kt-badge urgent' : kind === 'badge' ? 'kt-badge' : 'kt-count';
+            count.textContent = '2';
+            control.append(count);
+          }
+          if (state === 'loading' || state === 'disabled') {
+            control.disabled = true;
+            control.setAttribute('aria-disabled', 'true');
+          }
+          if (state === 'loading') {
+            control.setAttribute('aria-busy', 'true');
+            if (!control.matches('.kt-btn,.kt-icon')) {
+              const status = document.createElement('span');
+              status.className = 'kt-spinner';
+              status.setAttribute('aria-hidden', 'true');
+              wrap.append(status);
+            } else if (control.matches('.kt-icon')) control.replaceChildren();
+          }
+          if (state) control.dataset.ktState = state;
+          wrap.append(control);
+          cell.append(wrap);
+        }
+      }
+      document.querySelector('#catalog').append(section);
+    }
+    const theme = document.querySelector('#theme');
+    theme.onclick = () => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      theme.textContent = dark ? 'Chuyển sang sáng' : 'Chuyển sang tối';
+    };
+    for (const group of document.querySelectorAll('.workbench nav,.workbench .kt-segmented'))
+      group.onclick = (e) => {
+        const button = e.target.closest('button');
+        if (!button) return;
+        for (const option of group.children) {
+          if (group.tagName === 'NAV') {
+            option.removeAttribute('aria-current');
+            if (option === button) option.setAttribute('aria-current', 'page');
+          } else option.setAttribute('aria-pressed', String(option === button));
+        }
+      };
+    const trigger = document.querySelector('#trigger'),
+      panel = document.querySelector('#panel');
+    function openMenu(open) {
+      panel.hidden = !open;
+      trigger.setAttribute('aria-expanded', String(open));
+    }
+    trigger.onclick = () => openMenu(panel.hidden);
+    panel.onclick = () => {
+      openMenu(false);
+      trigger.focus();
+    };
+    document.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('.kt-menu')) openMenu(false);
+    });
+    document.addEventListener('focusin', (e) => {
+      if (!e.target.closest('.kt-menu')) openMenu(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) {
+        openMenu(false);
+        trigger.focus();
+      }
+    });
+  </script>
+</html>

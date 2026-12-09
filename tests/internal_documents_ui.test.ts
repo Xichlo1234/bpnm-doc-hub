@@ -110,7 +110,7 @@ describe('internal document forms and navigation', () => {
     const buttons = [...table.matchAll(/<button\b([^>]*)>(.*?)<\/button>/gs)];
     const actionLabels = buttons.flatMap(([, attrs, content]) => {
       const text = content.replace(/<[^>]+>/g, '');
-      if (attrs.includes('register-tool btn-primary') && !attrs.includes('aria-expanded')) {
+      if (attrs.includes('kt-tool kt-btn--primary') && !attrs.includes('aria-expanded')) {
         return [attrs.match(/aria-label="([^"]+)"/)![1]];
       }
       return [translations.vi.internalIncomingTab, translations.vi.internalOutgoingTab].includes(text) ? [text] : [];
@@ -122,7 +122,7 @@ describe('internal document forms and navigation', () => {
     expect(active?.[1]).toContain(`aria-label="${filter === 'docs_internal' ? translations.vi.internalFolderAll : translations.vi[labelKeys[0]]} · ${folderCounts.get(filter)}"`);
     labelKeys.forEach((key, i) => expect(folders.some(([, attrs]) =>
       attrs.includes(`aria-label="${translations.vi[key]} · ${counts[i]}"`))).toBe(true));
-    expect(table).not.toContain('stat-card');
+    expect(table).not.toMatch(/class="(?:[^"]*\s)?(?:stat-card|kt-stat)(?:\s|")/);
   });
 
   it('keeps the eight statistics and the on-time rate available from the register menu', () => {

@@ -327,17 +327,8 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
       >
         <button
           onClick={() => changeTab('doc_types')}
-          className={`settings-tab${activeTab === 'doc_types' ? ' active' : ''}`}
+          className={`kt-settings-tab${activeTab === 'doc_types' ? ' active' : ''}`}
           aria-pressed={activeTab === 'doc_types'}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '7px 14px',
-            fontWeight: 600,
-            fontSize: 13,
-            cursor: 'pointer',
-          }}
         >
           <FileCode2 size={16} />
           <span>
@@ -347,17 +338,8 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
         <button
           onClick={() => changeTab('agencies')}
-          className={`settings-tab${activeTab === 'agencies' ? ' active' : ''}`}
+          className={`kt-settings-tab${activeTab === 'agencies' ? ' active' : ''}`}
           aria-pressed={activeTab === 'agencies'}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '7px 14px',
-            fontWeight: 600,
-            fontSize: 13,
-            cursor: 'pointer',
-          }}
         >
           <Building size={16} />
           <span>
@@ -367,17 +349,8 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
         <button
           onClick={() => changeTab('departments')}
-          className={`settings-tab${activeTab === 'departments' ? ' active' : ''}`}
+          className={`kt-settings-tab${activeTab === 'departments' ? ' active' : ''}`}
           aria-pressed={activeTab === 'departments'}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '7px 14px',
-            fontWeight: 600,
-            fontSize: 13,
-            cursor: 'pointer',
-          }}
         >
           <Users2 size={16} />
           <span>
@@ -387,17 +360,8 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
         <button
           onClick={() => changeTab('personnel')}
-          className={`settings-tab${activeTab === 'personnel' ? ' active' : ''}`}
+          className={`kt-settings-tab${activeTab === 'personnel' ? ' active' : ''}`}
           aria-pressed={activeTab === 'personnel'}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '7px 14px',
-            fontWeight: 600,
-            fontSize: 13,
-            cursor: 'pointer',
-          }}
         >
           <UserCheck size={16} />
           <span>
@@ -407,17 +371,8 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
         <button
           onClick={() => changeTab('contract_config')}
-          className={`settings-tab${activeTab === 'contract_config' ? ' active' : ''}`}
+          className={`kt-settings-tab${activeTab === 'contract_config' ? ' active' : ''}`}
           aria-pressed={activeTab === 'contract_config'}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '7px 14px',
-            fontWeight: 600,
-            fontSize: 13,
-            cursor: 'pointer',
-          }}
         >
           <FileSpreadsheet size={16} />
           <span>{t.settingsContractsStorage}</span>
@@ -425,17 +380,8 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
         <button
           onClick={() => changeTab('alert_settings')}
-          className={`settings-tab${activeTab === 'alert_settings' ? ' active' : ''}`}
+          className={`kt-settings-tab${activeTab === 'alert_settings' ? ' active' : ''}`}
           aria-pressed={activeTab === 'alert_settings'}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '7px 14px',
-            fontWeight: 600,
-            fontSize: 13,
-            cursor: 'pointer',
-          }}
         >
           <BellRing size={16} />
           <span>{t.settingsAlertSystemSettings}</span>
@@ -443,17 +389,8 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
         <button
           onClick={() => changeTab('currencies')}
-          className={`settings-tab${activeTab === 'currencies' ? ' active' : ''}`}
+          className={`kt-settings-tab${activeTab === 'currencies' ? ' active' : ''}`}
           aria-pressed={activeTab === 'currencies'}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '7px 14px',
-            fontWeight: 600,
-            fontSize: 13,
-            cursor: 'pointer',
-          }}
         >
           <Coins size={16} />
           <span>
@@ -465,17 +402,8 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
           <>
             <button
               onClick={() => changeTab('users')}
-              className={`settings-tab${activeTab === 'users' ? ' active' : ''}`}
+              className={`kt-settings-tab${activeTab === 'users' ? ' active' : ''}`}
               aria-pressed={activeTab === 'users'}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '7px 14px',
-                fontWeight: 600,
-                fontSize: 13,
-                cursor: 'pointer',
-              }}
             >
               <Shield size={16} />
               <span>{t.settingsAccountsPermissions}</span>
@@ -483,17 +411,8 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
             <button
               onClick={() => changeTab('audit')}
-              className={`settings-tab${activeTab === 'audit' ? ' active' : ''}`}
+              className={`kt-settings-tab${activeTab === 'audit' ? ' active' : ''}`}
               aria-pressed={activeTab === 'audit'}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '7px 14px',
-                fontWeight: 600,
-                fontSize: 13,
-                cursor: 'pointer',
-              }}
             >
               <History size={16} />
               <span>{t.settingsAuditLogs}</span>
@@ -501,17 +420,8 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
             <button
               onClick={() => changeTab('trash')}
-              className={`settings-tab${activeTab === 'trash' ? ' active' : ''}`}
+              className={`kt-settings-tab${activeTab === 'trash' ? ' active' : ''}`}
               aria-pressed={activeTab === 'trash'}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '7px 14px',
-                fontWeight: 600,
-                fontSize: 13,
-                cursor: 'pointer',
-              }}
             >
               <Trash2 size={16} />
               <span>{t.trashTitle}</span>
@@ -552,7 +462,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 </span>
               </div>
               <button
-                className="btn btn-primary"
+                className="kt-btn kt-btn--primary"
                 onClick={() => {
                   setIsAdding(true);
                   setNewItemValue({ code: '', name: '', description: '' });
@@ -603,7 +513,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 />
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
-                    className="btn btn-primary"
+                    className="kt-btn kt-btn--primary"
                     style={{ height: 34, padding: '0 12px' }}
                     onClick={() => {
                       if (!newItemValue.code || !newItemValue.name) {
@@ -617,7 +527,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                     <span>{t.settingsSave}</span>
                   </button>
                   <button
-                    className="btn btn-ghost"
+                    className="kt-btn kt-btn--ghost"
                     style={{ height: 34, padding: '0 10px' }}
                     onClick={() => setIsAdding(false)}
                   >
@@ -699,14 +609,14 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                         {isRowEditing ? (
                           <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                             <button
-                              className="btn btn-primary"
+                              className="kt-btn kt-btn--primary"
                               style={{ height: 28, padding: '0 8px' }}
                               onClick={() => handleUpdateItem('doc_types', idx, editingValue)}
                             >
                               <Check size={13} />
                             </button>
                             <button
-                              className="btn btn-ghost"
+                              className="kt-btn kt-btn--ghost"
                               style={{ height: 28, padding: '0 6px' }}
                               onClick={() => setEditingIndex(null)}
                             >
@@ -716,14 +626,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                         ) : (
                           <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                             <button
-                              style={{
-                                border: '1px solid var(--border-subtle)',
-                                background: 'transparent',
-                                borderRadius: 4,
-                                padding: 5,
-                                cursor: 'pointer',
-                                color: 'var(--text-secondary)',
-                              }}
+                              className="kt-edit-icon"
                               onClick={() => {
                                 setEditingIndex(idx);
                                 setEditingValue({ ...item });
@@ -733,14 +636,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                               <Pencil size={13} />
                             </button>
                             <button
-                              style={{
-                                border: '1px solid var(--border-subtle)',
-                                background: 'transparent',
-                                borderRadius: 4,
-                                padding: 5,
-                                cursor: 'pointer',
-                                color: '#ef4444',
-                              }}
+                              className="kt-remove-icon"
                               onClick={() => handleDeleteItem('doc_types', idx, item.name)}
                               title={t.settingsDeleteItem}
                             >
@@ -787,7 +683,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 </span>
               </div>
               <button
-                className="btn btn-primary"
+                className="kt-btn kt-btn--primary"
                 onClick={() => {
                   setIsAdding(true);
                   setNewItemValue({ agency: '' });
@@ -822,7 +718,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 />
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
-                    className="btn btn-primary"
+                    className="kt-btn kt-btn--primary"
                     style={{ height: 34, padding: '0 12px' }}
                     onClick={() => {
                       if (!newItemValue.agency?.trim()) {
@@ -836,7 +732,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                     <span>{t.settingsSave}</span>
                   </button>
                   <button
-                    className="btn btn-ghost"
+                    className="kt-btn kt-btn--ghost"
                     style={{ height: 34, padding: '0 10px' }}
                     onClick={() => setIsAdding(false)}
                   >
@@ -883,14 +779,14 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                       {isRowEditing ? (
                         <>
                           <button
-                            className="btn btn-primary"
+                            className="kt-btn kt-btn--primary"
                             style={{ height: 28, padding: '0 8px' }}
                             onClick={() => handleUpdateItem('agencies', idx, editingValue.agency)}
                           >
                             <Check size={13} />
                           </button>
                           <button
-                            className="btn btn-ghost"
+                            className="kt-btn kt-btn--ghost"
                             style={{ height: 28, padding: '0 6px' }}
                             onClick={() => setEditingIndex(null)}
                           >
@@ -900,14 +796,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                       ) : (
                         <>
                           <button
-                            style={{
-                              border: '1px solid var(--border-subtle)',
-                              background: 'transparent',
-                              borderRadius: 4,
-                              padding: 5,
-                              cursor: 'pointer',
-                              color: 'var(--text-secondary)',
-                            }}
+                            className="kt-edit-icon"
                             onClick={() => {
                               setEditingIndex(idx);
                               setEditingValue({ agency });
@@ -917,14 +806,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                             <Pencil size={13} />
                           </button>
                           <button
-                            style={{
-                              border: '1px solid var(--border-subtle)',
-                              background: 'transparent',
-                              borderRadius: 4,
-                              padding: 5,
-                              cursor: 'pointer',
-                              color: '#ef4444',
-                            }}
+                            className="kt-remove-icon"
                             onClick={() => handleDeleteItem('agencies', idx, agency)}
                             title={t.delete}
                           >
@@ -970,7 +852,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 </span>
               </div>
               <button
-                className="btn btn-primary"
+                className="kt-btn kt-btn--primary"
                 onClick={() => {
                   setIsAdding(true);
                   setNewItemValue({ code: '', name: '', lead: '' });
@@ -1021,7 +903,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 />
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
-                    className="btn btn-primary"
+                    className="kt-btn kt-btn--primary"
                     style={{ height: 34, padding: '0 12px' }}
                     onClick={() => {
                       if (!newItemValue.code || !newItemValue.name) {
@@ -1035,7 +917,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                     <span>{t.settingsSave}</span>
                   </button>
                   <button
-                    className="btn btn-ghost"
+                    className="kt-btn kt-btn--ghost"
                     style={{ height: 34, padding: '0 10px' }}
                     onClick={() => setIsAdding(false)}
                   >
@@ -1114,14 +996,14 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                         {isRowEditing ? (
                           <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                             <button
-                              className="btn btn-primary"
+                              className="kt-btn kt-btn--primary"
                               style={{ height: 28, padding: '0 8px' }}
                               onClick={() => handleUpdateItem('departments', idx, editingValue)}
                             >
                               <Check size={13} />
                             </button>
                             <button
-                              className="btn btn-ghost"
+                              className="kt-btn kt-btn--ghost"
                               style={{ height: 28, padding: '0 6px' }}
                               onClick={() => setEditingIndex(null)}
                             >
@@ -1131,14 +1013,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                         ) : (
                           <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                             <button
-                              style={{
-                                border: '1px solid var(--border-subtle)',
-                                background: 'transparent',
-                                borderRadius: 4,
-                                padding: 5,
-                                cursor: 'pointer',
-                                color: 'var(--text-secondary)',
-                              }}
+                              className="kt-edit-icon"
                               onClick={() => {
                                 setEditingIndex(idx);
                                 setEditingValue({ ...deptObj });
@@ -1148,14 +1023,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                               <Pencil size={13} />
                             </button>
                             <button
-                              style={{
-                                border: '1px solid var(--border-subtle)',
-                                background: 'transparent',
-                                borderRadius: 4,
-                                padding: 5,
-                                cursor: 'pointer',
-                                color: '#ef4444',
-                              }}
+                              className="kt-remove-icon"
                               onClick={() => handleDeleteItem('departments', idx, deptObj.name)}
                               title={t.delete}
                             >
@@ -1202,7 +1070,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 </span>
               </div>
               <button
-                className="btn btn-primary"
+                className="kt-btn kt-btn--primary"
                 onClick={() => {
                   setIsAdding(true);
                   setNewItemValue({
@@ -1276,7 +1144,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 />
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
-                    className="btn btn-primary"
+                    className="kt-btn kt-btn--primary"
                     style={{ height: 34, padding: '0 12px' }}
                     onClick={() => {
                       if (!newItemValue.name?.trim()) {
@@ -1290,7 +1158,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                     <span>{t.settingsSave}</span>
                   </button>
                   <button
-                    className="btn btn-ghost"
+                    className="kt-btn kt-btn--ghost"
                     style={{ height: 34, padding: '0 10px' }}
                     onClick={() => setIsAdding(false)}
                   >
@@ -1407,14 +1275,14 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                         {isRowEditing ? (
                           <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                             <button
-                              className="btn btn-primary"
+                              className="kt-btn kt-btn--primary"
                               style={{ height: 28, padding: '0 8px' }}
                               onClick={() => handleUpdateItem('personnel', idx, editingValue)}
                             >
                               <Check size={13} />
                             </button>
                             <button
-                              className="btn btn-ghost"
+                              className="kt-btn kt-btn--ghost"
                               style={{ height: 28, padding: '0 6px' }}
                               onClick={() => setEditingIndex(null)}
                             >
@@ -1424,14 +1292,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                         ) : (
                           <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                             <button
-                              style={{
-                                border: '1px solid var(--border-subtle)',
-                                background: 'transparent',
-                                borderRadius: 4,
-                                padding: 5,
-                                cursor: 'pointer',
-                                color: 'var(--text-secondary)',
-                              }}
+                              className="kt-edit-icon"
                               onClick={() => {
                                 setEditingIndex(idx);
                                 setEditingValue({ ...personObj });
@@ -1441,14 +1302,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                               <Pencil size={13} />
                             </button>
                             <button
-                              style={{
-                                border: '1px solid var(--border-subtle)',
-                                background: 'transparent',
-                                borderRadius: 4,
-                                padding: 5,
-                                cursor: 'pointer',
-                                color: '#ef4444',
-                              }}
+                              className="kt-remove-icon"
                               onClick={() => handleDeleteItem('personnel', idx, personObj.name)}
                               title={t.delete}
                             >
@@ -1497,7 +1351,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                   </span>
                 </div>
                 <button
-                  className="btn btn-primary"
+                  className="kt-btn kt-btn--primary"
                   style={{ height: 28, fontSize: 11, padding: '0 10px' }}
                   onClick={() => {
                     const name = prompt(t.settingsEnterNewContractCategoryName);
@@ -1526,7 +1380,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                       </span>
                     </div>
                     <button
-                      style={{ border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer' }}
+                      className="kt-remove-link"
                       onClick={() => handleDeleteItem('contract_types', idx, typeof ct === 'string' ? ct : ct.name)}
                       title={t.delete}
                     >
@@ -1566,7 +1420,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                   </span>
                 </div>
                 <button
-                  className="btn btn-primary"
+                  className="kt-btn kt-btn--primary"
                   style={{ height: 28, fontSize: 11, padding: '0 10px' }}
                   onClick={() => {
                     const loc = prompt(t.settingsEnterNewStorageLocation);
@@ -1594,7 +1448,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                       <span style={{ color: 'var(--text-primary)', fontSize: 13 }}>{loc}</span>
                     </div>
                     <button
-                      style={{ border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer' }}
+                      className="kt-remove-link"
                       onClick={() => handleDeleteItem('storage_locations', idx, loc)}
                       title={t.delete}
                     >
@@ -1634,7 +1488,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                   </span>
                 </div>
                 <button
-                  className="btn btn-primary"
+                  className="kt-btn kt-btn--primary"
                   style={{ height: 28, fontSize: 11, padding: '0 10px' }}
                   onClick={() => {
                     const method = prompt(t.settingsEnterNewDispatchMethod);
@@ -1662,7 +1516,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                       <span style={{ color: 'var(--text-primary)', fontSize: 13 }}>{displaySeed(m)}</span>
                     </div>
                     <button
-                      style={{ border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer' }}
+                      className="kt-remove-link"
                       onClick={() => handleDeleteItem('send_methods', idx, m)}
                       title={t.delete}
                     >
@@ -1702,7 +1556,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                   </span>
                 </div>
                 <button
-                  className="btn btn-primary"
+                  className="kt-btn kt-btn--primary"
                   style={{ height: 28, fontSize: 11, padding: '0 10px' }}
                   onClick={() => {
                     const name = prompt(t.settingsEnterNewPartyALegal);
@@ -1731,7 +1585,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                         <span style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>{pA}</span>
                       </div>
                       <button
-                        style={{ border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer' }}
+                        className="kt-remove-link"
                         onClick={() => handleDeleteItem('parties_a', idx, pA)}
                         title={t.delete}
                       >
@@ -1872,7 +1726,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                   </div>
 
                   <div style={{ paddingTop: 12, borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'flex-end' }}>
-                    <button type="submit" className="btn btn-primary" style={{ padding: '0 20px', height: 38 }}>
+                    <button type="submit" className="kt-btn kt-btn--primary" style={{ padding: '0 20px', height: 38 }}>
                       <Save size={16} />
                       <span>{t.settingsSaveAlertSettings}</span>
                     </button>
@@ -1914,7 +1768,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
               </div>
               {isAdmin && (
                 <button
-                  className="btn btn-primary"
+                  className="kt-btn kt-btn--primary"
                   onClick={() => setIsAdding(true)}
                   style={{ display: 'flex', alignItems: 'center', gap: 6 }}
                 >
@@ -1990,11 +1844,11 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                   />
                 </div>
                 <div style={{ display: 'flex', gap: 8, paddingBottom: 2 }}>
-                  <button className="btn btn-primary" onClick={handleAddCurrency}>
+                  <button className="kt-btn kt-btn--primary" onClick={handleAddCurrency}>
                     <Check size={14} />
                     <span>{t.settingsSave}</span>
                   </button>
-                  <button className="btn btn-secondary" onClick={() => setIsAdding(false)}>
+                  <button className="kt-btn kt-btn--secondary" onClick={() => setIsAdding(false)}>
                     <X size={14} />
                     <span>{t.settingsCancel}</span>
                   </button>
@@ -2049,7 +1903,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                       {isAdmin && (
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>
                           <button
-                            className="btn-secondary"
+                            className="kt-btn--secondary"
                             onClick={() => handleToggleCurrencyActive(curr)}
                             style={{ fontSize: 12, padding: '3px 8px' }}
                           >

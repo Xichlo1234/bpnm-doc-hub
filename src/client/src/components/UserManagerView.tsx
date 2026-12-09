@@ -206,20 +206,7 @@ export const UserManagerView: React.FC = () => {
 
         <button
           onClick={() => setIsCreateOpen(true)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            height: 34,
-            padding: '0 14px',
-            borderRadius: 6,
-            background: 'var(--accent-primary)',
-            color: 'var(--text-inverted)',
-            border: 'none',
-            fontWeight: 600,
-            fontSize: 12,
-            cursor: 'pointer',
-          }}
+          className="kt-add-user"
         >
           <UserPlus size={15} />
           <span>{t.usersAddUserAccount}</span>
@@ -360,19 +347,7 @@ export const UserManagerView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleToggleLaborAccess(u)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            padding: '4px 10px',
-                            borderRadius: 6,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            border: hasLabor ? '1px solid rgba(159, 174, 74, 0.4)' : '1px solid var(--border-strong)',
-                            background: hasLabor ? 'rgba(159, 174, 74, 0.15)' : 'var(--bg-surface-subtle)',
-                            color: hasLabor ? 'var(--success-dot)' : 'var(--text-muted)',
-                          }}
+                          className="kt-permission" aria-pressed={hasLabor}
                           title={t.usersClickToGrantRevokeAccess}
                         >
                           {hasLabor ? <Unlock size={12} /> : <Lock size={12} />}
@@ -391,19 +366,7 @@ export const UserManagerView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleToggleConfidentialAccess(u)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            padding: '4px 10px',
-                            borderRadius: 6,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            border: hasConfidential ? '1px solid rgba(159, 174, 74, 0.4)' : '1px solid var(--border-strong)',
-                            background: hasConfidential ? 'rgba(159, 174, 74, 0.15)' : 'var(--bg-surface-subtle)',
-                            color: hasConfidential ? 'var(--success-dot)' : 'var(--text-muted)',
-                          }}
+                          className="kt-permission" aria-pressed={hasConfidential}
                           title={t.usersClickToGrantRevokeAccess}
                         >
                           {hasConfidential ? <Unlock size={12} /> : <Lock size={12} />}
@@ -429,7 +392,7 @@ export const UserManagerView: React.FC = () => {
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                         {/* Reset password button */}
                         <button
-                          className="btn-icon"
+                          className="kt-icon"
                           style={{ width: 28, height: 28 }}
                           onClick={() => setResetTargetUser(u)}
                           title={t.usersResetPassword}
@@ -440,7 +403,7 @@ export const UserManagerView: React.FC = () => {
                         {/* Lock / Unlock button */}
                         {u.username !== 'admin' && (
                           <button
-                            className="btn-icon"
+                            className="kt-icon"
                             style={{ width: 28, height: 28, color: u.status === 'locked' ? '#ef4444' : 'var(--success-text)' }}
                             onClick={() => handleToggleLock(u)}
                             title={
@@ -500,7 +463,7 @@ export const UserManagerView: React.FC = () => {
               <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
                 {t.usersAddUserAccount2}
               </h3>
-              <button onClick={() => setIsCreateOpen(false)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}>
+              <button onClick={() => setIsCreateOpen(false)} className="kt-close-plain">
                 <X size={18} />
               </button>
             </div>
@@ -629,27 +592,13 @@ export const UserManagerView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsCreateOpen(false)}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: 6,
-                    border: '1px solid var(--border-strong)',
-                    background: 'transparent',
-                    cursor: 'pointer',
-                  }}
+                  className="kt-cancel-user"
                 >
                   {t.cancel}
                 </button>
                 <button
                   type="submit"
-                  style={{
-                    padding: '8px 18px',
-                    borderRadius: 6,
-                    border: 'none',
-                    background: 'var(--accent-primary)',
-                    color: 'var(--text-inverted)',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
+                  className="kt-save-user"
                 >
                   {t.usersCreateAccount}
                 </button>
@@ -707,27 +656,13 @@ export const UserManagerView: React.FC = () => {
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
                 <button
                   onClick={() => setResetTargetUser(null)}
-                  style={{
-                    padding: '7px 14px',
-                    borderRadius: 6,
-                    border: '1px solid var(--border-strong)',
-                    background: 'transparent',
-                    cursor: 'pointer',
-                  }}
+                  className="kt-cancel-reset"
                 >
                   {t.cancel}
                 </button>
                 <button
                   onClick={handleResetPassword}
-                  style={{
-                    padding: '7px 16px',
-                    borderRadius: 6,
-                    border: 'none',
-                    background: 'var(--accent-primary)',
-                    color: 'var(--text-inverted)',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
+                  className="kt-save-reset"
                 >
                   {t.usersUpdatePassword}
                 </button>

@@ -58,12 +58,12 @@ export const ContractLifecyclePanel: React.FC<Props> = ({ contract, canEdit, isA
         </h3>
         <div style={{ display: 'flex', gap: 6 }}>
           {canEdit && contract.status === 'active' && (
-            <button type="button" className="btn btn-sm" onClick={() => setOpen((v) => !v)}>
+            <button type="button" className="kt-btn kt-btn--sm" onClick={() => setOpen((v) => !v)}>
               {t.ctAddAppendix}
             </button>
           )}
           {isAdmin && contract.status === 'active' && (
-            <button type="button" className="btn btn-sm btn-danger" onClick={terminate}>
+            <button type="button" className="kt-btn kt-btn--sm kt-btn--danger" onClick={terminate}>
               <Ban size={13} />
               <span>{t.ctTerminate}</span>
             </button>
@@ -87,10 +87,10 @@ export const ContractLifecyclePanel: React.FC<Props> = ({ contract, canEdit, isA
             </label>
           ))}
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6 }}>
-            <button type="button" className="btn btn-sm btn-primary" onClick={save}>
+            <button type="button" className="kt-btn kt-btn--sm kt-btn--primary" onClick={save}>
               {t.wfConfirm}
             </button>
-            <button type="button" className="btn btn-sm" onClick={() => setOpen(false)}>
+            <button type="button" className="kt-btn kt-btn--sm" onClick={() => setOpen(false)}>
               {t.cancel}
             </button>
           </div>

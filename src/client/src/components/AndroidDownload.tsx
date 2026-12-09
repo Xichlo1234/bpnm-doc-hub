@@ -24,7 +24,7 @@ export function AndroidDownload() {
   const size = (release.bytes / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
   return (
     <div className="android-download">
-      <a className="btn btn-ghost" href={release.href} download>
+      <a className="kt-btn kt-btn--ghost" href={release.href} download>
         <Download size={16} />
         {g.apkButton}
       </a>

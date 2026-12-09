@@ -74,17 +74,17 @@ const CalendarDialog = memo(function CalendarDialog({ today, onClose }: { today:
     <dialog ref={dialogRef} className="calendar-dialog" aria-labelledby={titleId} onClose={onClose}>
       <header className="calendar-dialog-header">
         <h2 id={titleId}><CalendarDays size={19} aria-hidden="true" />{t.calendarTitle}</h2>
-        <button type="button" className="calendar-icon-button" onClick={() => dialogRef.current?.close()} aria-label={t.close}>
+        <button type="button" className="kt-calendar-icon" onClick={() => dialogRef.current?.close()} aria-label={t.close}>
           <X size={19} aria-hidden="true" />
         </button>
       </header>
 
       <div className="calendar-controls">
-        <button type="button" className="calendar-icon-button" aria-label={t.calendarPreviousMonth} onClick={() => changeMonth(-1)} disabled={year === MIN_CALENDAR_YEAR && month === 1}>
+        <button type="button" className="kt-calendar-icon" aria-label={t.calendarPreviousMonth} onClick={() => changeMonth(-1)} disabled={year === MIN_CALENDAR_YEAR && month === 1}>
           <ChevronLeft size={20} aria-hidden="true" />
         </button>
         <h3 id={monthId} aria-live="polite">{format.month.format(toUtcDate({ year, month, day: 1 }))}</h3>
-        <button type="button" className="calendar-icon-button" aria-label={t.calendarNextMonth} onClick={() => changeMonth(1)} disabled={year === MAX_CALENDAR_YEAR && month === 12}>
+        <button type="button" className="kt-calendar-icon" aria-label={t.calendarNextMonth} onClick={() => changeMonth(1)} disabled={year === MAX_CALENDAR_YEAR && month === 12}>
           <ChevronRight size={20} aria-hidden="true" />
         </button>
       </div>
@@ -111,7 +111,7 @@ const CalendarDialog = memo(function CalendarDialog({ today, onClose }: { today:
               key={key}
               ref={isSelected ? selectedButton : undefined}
               type="button"
-              className={`calendar-day${date.month !== month ? ' calendar-day-outside' : ''}${holidays.length ? ' calendar-day-holiday' : ''}`}
+              className={`kt-day${date.month !== month ? ' kt-day--outside' : ''}${holidays.length ? ' kt-day--holiday' : ''}`}
               aria-label={label}
               aria-current={isToday ? 'date' : undefined}
               aria-pressed={isSelected}
@@ -132,7 +132,7 @@ const CalendarDialog = memo(function CalendarDialog({ today, onClose }: { today:
           <span>{t.calendarLunarDate} {formatLunar(selectedCell?.lunar ?? null, t, format.number, true)}</span>
           {selectedCell?.holidays.map((holiday) => <p key={holiday}><Sparkles size={14} aria-hidden="true" />{t[holiday]}</p>)}
         </div>
-        <button type="button" className="calendar-today-button" onClick={() => setSelected(today)}>{t.calendarToday}</button>
+        <button type="button" className="kt-calendar-today" onClick={() => setSelected(today)}>{t.calendarToday}</button>
       </footer>
     </dialog>
   );
@@ -173,7 +173,7 @@ export function WorkspaceCalendar() {
   return (
     <div className="workspace-calendar">
       <div className="workspace-calendar-line">
-        <button type="button" className="workspace-calendar-trigger" ref={triggerRef} onClick={() => setIsOpen(true)} aria-haspopup="dialog" aria-expanded={isOpen} aria-label={`${t.calendarOpen} · ${solarLabel}`}>
+        <button type="button" className="kt-calendar-trigger" ref={triggerRef} onClick={() => setIsOpen(true)} aria-haspopup="dialog" aria-expanded={isOpen} aria-label={`${t.calendarOpen} · ${solarLabel}`}>
           <CalendarDays size={16} aria-hidden="true" />
           <span>{solarLabel}</span>
           <ChevronDown size={14} aria-hidden="true" />
