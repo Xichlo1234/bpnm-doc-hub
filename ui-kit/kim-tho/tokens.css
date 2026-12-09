@@ -88,3 +88,17 @@
   --kt-focus: #ffd96e;
   --kt-focus-edge: #fff1b3;
 }
+
+:root, [data-theme='dark'] {
+  --kt-fill-gold: radial-gradient(120% 90% at 50% 0%, var(--kt-gold-hi) 0%, rgba(255, 246, 207, 0) 55%),
+    linear-gradient(180deg, var(--kt-gold-top) 0%, var(--kt-gold-mid) 52%, var(--kt-gold-low) 100%);
+  --kt-fill-silver: radial-gradient(120% 90% at 50% 0%, var(--kt-silver-hi) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, var(--kt-silver-top) 0%, var(--kt-silver-low) 100%);
+  --kt-fill-lit: radial-gradient(130% 100% at 50% 0%, var(--kt-lit-hi) 0%, rgba(255, 251, 230, 0) 60%),
+    linear-gradient(180deg, var(--kt-lit-top) 0%, var(--kt-lit-mid) 50%, var(--kt-lit-low) 100%);
+  --kt-shadow-lit: inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2px 3px rgba(190, 130, 10, 0.25),
+    0 0 0 1px rgba(255, 236, 160, 0.7),
+    0 0 18px var(--kt-lit-glow),
+    0 0 40px var(--kt-lit-glow-wide);
+}
