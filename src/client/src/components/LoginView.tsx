@@ -59,16 +59,7 @@ export const LoginView: React.FC = () => {
           <button
             type="button"
             onClick={() => setLanguage('vi')}
-            style={{
-              border: 'none',
-              borderRadius: 4,
-              padding: '3px 6px',
-              fontSize: 11,
-              fontWeight: 700,
-              cursor: 'pointer',
-              background: language === 'vi' ? 'var(--accent-primary, #107C41)' : 'transparent',
-              color: language === 'vi' ? '#ffffff' : 'var(--text-muted, #64748b)',
-            }}
+            className="kt-language" aria-pressed={language === 'vi'}
             title={LANGUAGE_NAMES.vi}
           >
             🇻🇳 VN
@@ -76,16 +67,7 @@ export const LoginView: React.FC = () => {
           <button
             type="button"
             onClick={() => setLanguage('en')}
-            style={{
-              border: 'none',
-              borderRadius: 4,
-              padding: '3px 6px',
-              fontSize: 11,
-              fontWeight: 700,
-              cursor: 'pointer',
-              background: language === 'en' ? 'var(--accent-primary, #107C41)' : 'transparent',
-              color: language === 'en' ? '#ffffff' : 'var(--text-muted, #64748b)',
-            }}
+            className="kt-language" aria-pressed={language === 'en'}
             title={LANGUAGE_NAMES.en}
           >
             🇬🇧 EN
@@ -93,16 +75,7 @@ export const LoginView: React.FC = () => {
           <button
             type="button"
             onClick={() => setLanguage('km')}
-            style={{
-              border: 'none',
-              borderRadius: 4,
-              padding: '3px 6px',
-              fontSize: 11,
-              fontWeight: 700,
-              cursor: 'pointer',
-              background: language === 'km' ? 'var(--accent-primary, #107C41)' : 'transparent',
-              color: language === 'km' ? '#ffffff' : 'var(--text-muted, #64748b)',
-            }}
+            className="kt-language" aria-pressed={language === 'km'}
             title={LANGUAGE_NAMES.km}
           >
             🇰🇭 KM
@@ -171,7 +144,7 @@ export const LoginView: React.FC = () => {
               />
               <button
                 type="button"
-                className="login-password-toggle"
+                className="kt-password-toggle"
                 onClick={() => setShowPassword(!showPassword)}
                 tabIndex={-1}
                 title={showPassword ? 'Hide password' : 'Show password'}
@@ -196,7 +169,7 @@ export const LoginView: React.FC = () => {
 
           <button
             type="submit"
-            className="btn btn-primary login-submit-btn"
+            className="kt-btn kt-btn--primary kt-submit"
             disabled={isSubmitting}
           >
             <span>{isSubmitting ? t.loginAuthenticating : t.loginSubmitBtn}</span>

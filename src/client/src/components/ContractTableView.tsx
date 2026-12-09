@@ -286,7 +286,7 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
           {/* Export Excel (Available to all logged in users) */}
           <button
             onClick={handleExportExcel}
-            className="btn btn-secondary"
+            className="kt-btn kt-btn--secondary"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -311,21 +311,7 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
           {isAdmin && (
             <button
               onClick={() => setIsExcelModalOpen(true)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                height: 34,
-                padding: '0 14px',
-                borderRadius: 'var(--radius-md)',
-                background: '#107C41',
-                border: 'none',
-                color: '#ffffff',
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: 'pointer',
-                boxShadow: 'var(--shadow-sm)',
-              }}
+              className="kt-import"
               title={t.importExcelTooltip}
             >
               <Upload size={15} />
@@ -460,19 +446,7 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
         {hasActiveFilters && (
           <button
             onClick={handleResetFilters}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              height: 34,
-              padding: '0 10px',
-              borderRadius: 6,
-              background: 'transparent',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-secondary)',
-              fontSize: 12,
-              cursor: 'pointer',
-            }}
+            className="kt-reset"
             title={t.resetFilter}
           >
             <RotateCcw size={13} />
@@ -597,7 +571,7 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                         <button
-                          className="btn-icon"
+                          className="kt-icon"
                           style={{ width: 28, height: 28 }}
                           onClick={() => onSelectContract(c)}
                           title={t.viewDetailAction}
@@ -608,7 +582,7 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
                         {/* Liquidate action (Admin Only) */}
                         {isAdmin && !isLiquidated && (
                           <button
-                            className="btn-icon"
+                            className="kt-icon"
                             style={{ width: 28, height: 28 }}
                             onClick={() => onLiquidateContract(c.id)}
                             title={t.liquidateAction}
@@ -621,7 +595,7 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
                           <a
                             href={c.file_key?.startsWith('samples/') ? `/${c.file_key}` : `/api/files/${c.file_key || c.file_name}`}
                             download={c.file_name}
-                            className="btn-icon"
+                            className="kt-icon"
                             style={{ width: 28, height: 28, textDecoration: 'none' }}
                             title={t.downloadAttachment}
                           >

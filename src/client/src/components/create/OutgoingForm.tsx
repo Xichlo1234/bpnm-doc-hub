@@ -234,7 +234,7 @@ export const OutgoingForm: React.FC<{ f: CreateFormState }> = ({ f }) => {
             </label>
             <button
               type="button"
-              className="btn btn-ghost"
+              className="kt-btn kt-btn--ghost"
               style={{ fontSize: 11, padding: '2px 8px', height: 24, color: '#D97706' }}
               onClick={() => regenerateOutgoingNumber()}
               title={t.autoOutgoingNumberTooltip}
@@ -583,42 +583,18 @@ export const OutgoingForm: React.FC<{ f: CreateFormState }> = ({ f }) => {
           <label className="form-label" style={{ margin: 0, fontWeight: 700 }}>
             {t.outgoingAttachmentSection}
           </label>
-          <div style={{ display: 'flex', gap: 4, background: 'var(--bg-surface)', padding: 3, borderRadius: 6, border: '1px solid var(--border-subtle)' }}>
+          <div className="kt-segmented">
             <button
               type="button"
               onClick={() => setOutgoingAttachMode('link')}
-              style={{
-                border: 'none',
-                background: outgoingAttachMode === 'link' ? 'var(--accent-primary)' : 'transparent',
-                color: outgoingAttachMode === 'link' ? '#fff' : 'var(--text-secondary)',
-                borderRadius: 4,
-                padding: '4px 10px',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-              }}
+              className="kt-segment" aria-pressed={outgoingAttachMode === 'link'}
             >
               <Link2 size={12} /> {t.pasteDriveLinkMode}
             </button>
             <button
               type="button"
               onClick={() => setOutgoingAttachMode('upload')}
-              style={{
-                border: 'none',
-                background: outgoingAttachMode === 'upload' ? 'var(--accent-primary)' : 'transparent',
-                color: outgoingAttachMode === 'upload' ? '#fff' : 'var(--text-secondary)',
-                borderRadius: 4,
-                padding: '4px 10px',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-              }}
+              className="kt-segment" aria-pressed={outgoingAttachMode === 'upload'}
             >
               <UploadCloud size={12} /> {t.uploadFileMode}
             </button>

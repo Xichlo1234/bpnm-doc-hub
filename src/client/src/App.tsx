@@ -574,7 +574,7 @@ const AppContent: React.FC = () => {
 
               <div className="split-view-detail">
                 {selectedItem && (
-                  <button type="button" className="btn btn-sm split-view-back" onClick={() => setSelectedItem(null)}>
+                  <button type="button" className="kt-btn kt-btn--sm split-view-back" onClick={() => setSelectedItem(null)}>
                     ← {t.backToList}
                   </button>
                 )}
@@ -608,7 +608,7 @@ const AppContent: React.FC = () => {
           >
             <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 16px', background: 'var(--bg-surface)' }}>
               <button
-                className="btn-icon"
+                className="kt-icon"
                 onClick={() => {
                   setTableSelectedContract(null);
                   syncUrl('/contracts/table');
@@ -648,7 +648,7 @@ const AppContent: React.FC = () => {
           >
             <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 16px', background: 'var(--bg-surface)' }}>
               <button
-                className="btn-icon"
+                className="kt-icon"
                 onClick={() => {
                   setTableSelectedDocument(null);
                   syncUrl(buildRouteUrl({ viewMode, currentFilter }));

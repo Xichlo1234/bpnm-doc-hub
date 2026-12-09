@@ -386,36 +386,36 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
 
   return (
     <div className="table-view-container document-register">
-      <div className="register-toolbar">
+      <div className="register-toolbar kt-toolbar">
         <div className="register-context">
           <h1><BookOpen size={17} aria-hidden="true" />{bookTitle}</h1>
           {subTab === 'internal' ? (
-            <nav className="register-tabs" aria-label={t.internalDocsDecisions}>
+            <nav className="kt-tabs" aria-label={t.internalDocsDecisions}>
               {internalTabs.map(folder => (
-                <button type="button" key={folder.filter} title={folder.title}
+                <button type="button" className="kt-tab" key={folder.filter} title={folder.title}
                   aria-label={`${folder.title} · ${countFor(folder.filter)}`}
                   aria-current={activeFolder === folder.filter ? 'page' : undefined}
                   onClick={() => onSelectFilter(folder.filter)}>
-                  {folder.label}<span className="register-count">{countFor(folder.filter)}</span>
+                  {folder.label}<span className="kt-count">{countFor(folder.filter)}</span>
                 </button>
               ))}
             </nav>
           ) : folders.length ? (
-            <select className="register-folder-select" aria-label={bookTitle} value={currentFilter}
+            <select className="kt-folder-select" aria-label={bookTitle} value={currentFilter}
               onChange={event => onSelectFilter(event.target.value as NavFilter)}>
               {folders.map(folder => <option key={folder.filter} value={folder.filter}>{t[folder.label]} · {countFor(folder.filter)}</option>)}
             </select>
-          ) : <span className="register-count">{documents.length}</span>}
+          ) : <span className="kt-count">{documents.length}</span>}
         </div>
         <div className="register-search">
           <Search size={15} aria-hidden="true" />
           <input type="search" value={searchTerm} aria-label={t.searchDocPlaceholder} placeholder={t.registerSearch}
             onChange={event => setSearchTerm(event.target.value)} />
-          {searchTerm && <button type="button" aria-label={t.clearSearchBtn} onClick={() => setSearchTerm('')}><X size={14} /></button>}
+          {searchTerm && <button type="button" className="kt-tool-clear" aria-label={t.clearSearchBtn} onClick={() => setSearchTerm('')}><X size={14} /></button>}
         </div>
         <RegisterMenu variant="filter" label={filterCount ? `${t.filter} (${filterCount})` : t.filter}
-          trigger={<><Filter size={15} /><span>{t.filter}</span>{filterCount > 0 && <span className="register-count">{filterCount}</span>}</>}>
-          <div className="register-filter-heading"><strong>{t.filter}</strong><button type="button" aria-label={t.close}><X size={16} /></button></div>
+          trigger={<><Filter size={15} /><span>{t.filter}</span>{filterCount > 0 && <span className="kt-count">{filterCount}</span>}</>}>
+          <div className="register-filter-heading"><strong>{t.filter}</strong><button type="button" className="kt-tool-clear" aria-label={t.close}><X size={16} /></button></div>
           <div className="register-filter-fields">
             <label>{t.departmentCol}
               <select value={filterDepartment} onChange={e => setFilterDepartment(e.target.value)}>
@@ -445,7 +445,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
               </select>
             </label>
           </div>
-          <button type="button" className="register-clear" disabled={!filterCount} onClick={() => {
+          <button type="button" className="kt-menu-clear" disabled={!filterCount} onClick={() => {
             setFilterDepartment('all');
             setFilterStatus('all');
             setFilterUrgency('all');
@@ -453,7 +453,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
           }}>{t.registerClearFilters}</button>
         </RegisterMenu>
         {isAdmin && (createTypes.length === 1 ? (
-          <button type="button" className="register-tool btn-primary" aria-label={createLabels[createTypes[0]]}
+          <button type="button" className="kt-tool kt-btn--primary" aria-label={createLabels[createTypes[0]]}
             title={createLabels[createTypes[0]]} onClick={() => onOpenCreate(createTypes[0])}>
             <Plus size={15} />{t.registerAdd}
           </button>
@@ -602,14 +602,14 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                     <td style={{ textAlign: 'center' }} onClick={e => e.stopPropagation()}>
                       <div style={{ display: 'inline-flex', gap: 4 }}>
                         <button
-                          className="btn-icon"
+                          className="kt-icon"
                           title={t.viewDetailAction}
                           onClick={() => onSelectDocument(doc)}
                         >
                           <Eye size={14} />
                         </button>
                         <button
-                          className="btn-icon"
+                          className="kt-icon"
                           title={t.deleteRecordTooltip}
                           onClick={() => onDeleteDocument(doc)}
                         >
@@ -743,14 +743,14 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                     <td style={{ textAlign: 'center' }} onClick={e => e.stopPropagation()}>
                       <div style={{ display: 'inline-flex', gap: 4 }}>
                         <button
-                          className="btn-icon"
+                          className="kt-icon"
                           title={t.viewDetailAction}
                           onClick={() => onSelectDocument(doc)}
                         >
                           <Eye size={14} />
                         </button>
                         <button
-                          className="btn-icon"
+                          className="kt-icon"
                           title={t.deleteRecordTooltip}
                           onClick={() => onDeleteDocument(doc)}
                         >
@@ -911,7 +911,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                       <td style={{ textAlign: 'center' }} onClick={e => e.stopPropagation()}>
                         <div style={{ display: 'inline-flex', gap: 4 }}>
                           <button
-                            className="btn-icon"
+                            className="kt-icon"
                             title={t.viewDetailAction}
                             onClick={() => onSelectDocument(doc)}
                           >
@@ -919,7 +919,7 @@ export const DocumentTableView: React.FC<DocumentTableViewProps> = ({
                           </button>
                           {isAdmin && (
                             <button
-                              className="btn-icon"
+                              className="kt-icon"
                               title={t.deleteRecordTooltip}
                               onClick={() => onDeleteDocument(doc)}
                             >

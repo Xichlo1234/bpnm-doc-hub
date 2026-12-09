@@ -1,0 +1,16 @@
+/* Nạp sau tailwindcss. Các utility đọc biến ngay trên phần tử sử dụng. */
+@theme inline {
+  --color-kt-gold: var(--kt-gold-mid);
+  --color-kt-gold-ink: var(--kt-gold-text);
+  --color-kt-silver: var(--kt-silver-top);
+  --color-kt-silver-ink: var(--kt-silver-text);
+  --color-kt-clay: var(--kt-clay-low);
+  --color-kt-surface: var(--kt-bg-surface);
+  --color-kt-ink: var(--kt-text-primary);
+  --color-kt-rim: var(--kt-border-strong);
+  --color-kt-focus: var(--kt-focus-edge);
+  --radius-kt: var(--kt-radius);
+  --spacing-kt-gap: var(--kt-gap);
+  --shadow-kt-glow: 0 0 14px var(--kt-gold-glow);
+  --font-weight-kt-semibold: var(--kt-semibold);
+}

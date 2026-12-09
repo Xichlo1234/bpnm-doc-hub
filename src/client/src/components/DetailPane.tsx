@@ -342,7 +342,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                 <div className="detail-actions-row">
                   {canEditContract && onEditItem && (
                     <button
-                      className="btn-secondary"
+                      className="kt-btn--secondary"
                       onClick={() => onEditItem(item)}
                       title={t.edit}
                     >
@@ -353,7 +353,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
 
                   {isAdmin && !isLiquidated && (
                     <button
-                      className="btn-secondary"
+                      className="kt-btn--secondary"
                       onClick={() => onLiquidateContract(c.id)}
                       title={t.liquidateAction}
                     >
@@ -366,7 +366,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                   {canEditContract && (
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="kt-btn--secondary"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isUploading}
                       title={hasFile ? t.replaceAttachmentBtn : t.uploadAttachmentBtn}
@@ -384,7 +384,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                   {canEditContract && (
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="kt-btn--secondary"
                       onClick={() => setIsDriveModalOpen(true)}
                       style={
                         hasDriveLink
@@ -403,7 +403,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                     <a
                       href={downloadFileUrl}
                       download={c.file_name || 'hop-dong.pdf'}
-                      className="btn-primary"
+                      className="kt-btn--primary"
                       style={{ textDecoration: 'none' }}
                     >
                       <Download size={14} />
@@ -413,7 +413,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
 
                   {isAdmin && (
                     <button
-                      className="btn-icon"
+                      className="kt-icon"
                       onClick={() => onDeleteItem(item)}
                       title={t.delete}
                       style={{ color: 'var(--urgent-dot)' }}
@@ -453,7 +453,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                     </div>
                   </div>
                   <button
-                    className="btn-primary"
+                    className="kt-btn--primary"
                     style={{ height: 30, fontSize: 11, padding: '0 12px' }}
                     onClick={() => onLiquidateContract(c.id)}
                   >
@@ -649,7 +649,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                 <div className="detail-actions-row">
                   {isAdmin && onEditItem && (
                     <button
-                      className="btn-secondary"
+                      className="kt-btn--secondary"
                       onClick={() => onEditItem(item)}
                       title={t.editDocumentTooltip}
                     >
@@ -662,7 +662,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                   {isAdmin && (
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="kt-btn--secondary"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isUploading}
                       title={hasFile ? t.uploadReplacementTooltip : t.uploadAttachmentTooltip}
@@ -680,7 +680,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                   {isAdmin && (
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="kt-btn--secondary"
                       onClick={() => setIsDriveModalOpen(true)}
                       style={
                         hasDriveLink
@@ -699,7 +699,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                     <a
                       href={downloadFileUrl}
                       download={d.file_name || 'van-ban.pdf'}
-                      className="btn-primary"
+                      className="kt-btn--primary"
                       style={{ textDecoration: 'none' }}
                     >
                       <Download size={14} />
@@ -709,7 +709,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
 
                   {isAdmin && (
                     <button
-                      className="btn-icon"
+                      className="kt-icon"
                       onClick={() => onDeleteItem(item)}
                       title={t.deleteDocumentTooltip}
                       style={{ color: 'var(--urgent-dot)' }}
@@ -998,7 +998,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
               </div>
               <button
                 type="button"
-                className="btn-icon"
+                className="kt-icon"
                 onClick={() => setIsDriveModalOpen(false)}
                 title={t.close}
               >
@@ -1034,7 +1034,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                     <a
                       href={downloadFileUrl}
                       download={item.data.file_name || 'document'}
-                      className="btn btn-secondary"
+                      className="kt-btn kt-btn--secondary"
                       style={{ height: 28, padding: '0 10px', fontSize: 11, textDecoration: 'none' }}
                     >
                       <Download size={12} />
@@ -1061,7 +1061,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                     href={companyDriveFolder}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn btn-primary"
+                    className="kt-btn kt-btn--primary"
                     style={{ height: 30, padding: '0 12px', fontSize: 11, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                   >
                     <FolderOpen size={13} />
@@ -1097,7 +1097,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <button
                   type="button"
-                  className="btn btn-ghost"
+                  className="kt-btn kt-btn--ghost"
                   style={{ height: 28, fontSize: 11, padding: '0 10px' }}
                   onClick={() => setDriveUrlInput(companyDriveFolder)}
                 >
@@ -1109,7 +1109,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                     href={item.data.google_drive_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn btn-ghost"
+                    className="kt-btn kt-btn--ghost"
                     style={{ height: 28, fontSize: 11, padding: '0 10px', textDecoration: 'none', color: 'var(--accent-primary)' }}
                   >
                     <ExternalLink size={12} style={{ marginRight: 4 }} />
@@ -1124,7 +1124,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
               {item.data.google_drive_url && (
                 <button
                   type="button"
-                  className="btn btn-ghost"
+                  className="kt-btn kt-btn--ghost"
                   onClick={handleRemoveDriveLink}
                   disabled={isSavingDrive}
                   style={{ color: 'var(--urgent-dot)', marginRight: 'auto' }}
@@ -1135,7 +1135,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
 
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="kt-btn kt-btn--secondary"
                 onClick={() => setIsDriveModalOpen(false)}
                 disabled={isSavingDrive}
               >
@@ -1144,7 +1144,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
 
               <button
                 type="button"
-                className="btn btn-primary"
+                className="kt-btn kt-btn--primary"
                 onClick={() => handleSaveDriveLink()}
                 disabled={isSavingDrive}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}

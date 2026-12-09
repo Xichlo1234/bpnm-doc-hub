@@ -105,7 +105,7 @@ export const DocumentStatsBar: React.FC<DocumentStatsBarProps> = ({
   });
 
   if (compact) return (
-    <div className="register-stats">
+    <div className="kt-menu-stats">
       {visibleCards.map(card => (
         <button type="button" key={card.id} onClick={() => onSelectFilter(card.id)}>
           <span>{card.label}</span><strong>{card.value}</strong>{card.subtext && <small>{card.subtext}</small>}
@@ -119,7 +119,7 @@ export const DocumentStatsBar: React.FC<DocumentStatsBarProps> = ({
       {visibleCards.map(c => (
         <div
           key={c.id}
-          className={`stat-card ${c.active ? 'active-filter' : ''}`}
+          className={`kt-stat ${c.active ? 'active-filter' : ''}`}
           onClick={() => onSelectFilter(c.id)}
           title={tf('filterBy', { label: c.label })}
         >

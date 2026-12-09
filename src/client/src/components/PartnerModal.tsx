@@ -144,7 +144,7 @@ export const PartnerModal: React.FC<PartnerModalProps> = ({
               </span>
             </div>
           </div>
-          <button className="modal-close" onClick={onClose} type="button">
+          <button className="kt-close" onClick={onClose} type="button">
             <X size={18} />
           </button>
         </div>
@@ -279,10 +279,10 @@ export const PartnerModal: React.FC<PartnerModalProps> = ({
           </div>
 
           <div className="modal-actions" style={{ marginTop: 24 }}>
-            <button type="button" className="btn btn-ghost" onClick={onClose} disabled={isSubmitting}>
+            <button type="button" className="kt-btn kt-btn--ghost" onClick={onClose} disabled={isSubmitting}>
               {t.cancel}
             </button>
-            <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+            <button type="submit" className="kt-btn kt-btn--primary" disabled={isSubmitting}>
               <Save size={16} />
               <span>{isSubmitting ? t.saving : isEditing ? t.partnerUpdateBtn : t.partnerSaveNewBtn}</span>
             </button>

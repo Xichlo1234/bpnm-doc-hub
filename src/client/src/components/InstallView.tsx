@@ -78,7 +78,7 @@ export function InstallView({ publicPage = false }: { publicPage?: boolean }) {
                 <h2>{g.android}</h2>
                 {state === 'ready' && !manual ? (
                   <button
-                    className="btn btn-primary"
+                    className="kt-btn kt-btn--primary"
                     onClick={() => requestInstall().catch(() => setManual(true))}
                   >
                     <Download size={16} />
@@ -93,7 +93,7 @@ export function InstallView({ publicPage = false }: { publicPage?: boolean }) {
           </>
         )}
         {publicPage && (
-          <a href="/" className="btn btn-ghost">
+          <a href="/" className="kt-btn kt-btn--ghost">
             {g.open}
           </a>
         )}

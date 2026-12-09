@@ -246,10 +246,10 @@ export const CreateModal: React.FC<CreateModalProps> = (props) => {
             </h2>
             <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 3 }}>
               {description}
-              <br/><a className="guide-form-link" href="/guide" target="_blank" rel="noopener noreferrer">{t.guideNav} ↗</a>
+              <br/><a className="kt-guide-link" href="/guide" target="_blank" rel="noopener noreferrer">{t.guideNav} ↗</a>
             </div>
           </div>
-          <button className="modal-close" onClick={onClose} type="button" title={t.close}>
+          <button className="kt-close" onClick={onClose} type="button" title={t.close}>
             <X size={18} />
           </button>
         </div>
@@ -259,7 +259,7 @@ export const CreateModal: React.FC<CreateModalProps> = (props) => {
           {user?.role === 'admin' && <button
             type="button"
             disabled={isSubmitting}
-            className={`btn ${tab === 'contract' ? 'btn-primary' : 'btn-ghost'}`}
+            className={`kt-btn ${tab === 'contract' ? 'kt-btn--primary' : 'kt-btn--ghost'}`}
             style={{ fontSize: 13, padding: '7px 14px', borderRadius: 8 }}
             onClick={() => {
               setTab('contract');
@@ -274,7 +274,7 @@ export const CreateModal: React.FC<CreateModalProps> = (props) => {
             <button
               type="button"
               disabled={isSubmitting}
-              className={`btn ${tab === 'labor' ? 'btn-primary' : 'btn-ghost'}`}
+              className={`kt-btn ${tab === 'labor' ? 'kt-btn--primary' : 'kt-btn--ghost'}`}
               style={{
                 fontSize: 13,
                 padding: '7px 14px',
@@ -304,7 +304,7 @@ export const CreateModal: React.FC<CreateModalProps> = (props) => {
             <button
               key={type}
               type="button"
-              className={`btn ${tab === type ? 'btn-primary' : 'btn-ghost'}`}
+              className={`kt-btn ${tab === type ? 'kt-btn--primary' : 'kt-btn--ghost'}`}
               aria-pressed={tab === type}
               onClick={() => setTab(type)}
               disabled={isSubmitting}
@@ -336,7 +336,7 @@ export const CreateModal: React.FC<CreateModalProps> = (props) => {
 
         {/* Pinned Modal Footer Actions */}
         <div className="modal-footer-actions">
-          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={isSubmitting}>
+          <button type="button" className="kt-btn kt-btn--ghost" onClick={onClose} disabled={isSubmitting}>
             {t.cancel}
           </button>
           <button
@@ -348,7 +348,7 @@ export const CreateModal: React.FC<CreateModalProps> = (props) => {
                 ? 'incoming-form'
                 : 'outgoing-form'
             }
-            className="btn btn-primary"
+            className="kt-btn kt-btn--primary"
             disabled={isSubmitting}
             style={{ minWidth: 140 }}
           >

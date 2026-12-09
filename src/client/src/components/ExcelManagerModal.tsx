@@ -298,7 +298,7 @@ export const ExcelManagerModal: React.FC<ExcelManagerModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)' }}
+            className="kt-clear-icon"
           >
             <X size={20} />
           </button>
@@ -323,19 +323,7 @@ export const ExcelManagerModal: React.FC<ExcelManagerModalProps> = ({
             </div>
             <button
               onClick={handleDownloadTemplate}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 12px',
-                borderRadius: 6,
-                background: 'var(--accent-primary)',
-                color: 'var(--text-inverted)',
-                border: 'none',
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
+              className="kt-download"
             >
               <Download size={14} />
               <span>{t.downloadTemplate}</span>
@@ -562,16 +550,7 @@ export const ExcelManagerModal: React.FC<ExcelManagerModalProps> = ({
         >
           <button
             onClick={onClose}
-            style={{
-              padding: '8px 16px',
-              borderRadius: 6,
-              border: '1px solid var(--border-strong)',
-              background: 'transparent',
-              color: 'var(--text-primary)',
-              cursor: 'pointer',
-              fontWeight: 500,
-              fontSize: 13,
-            }}
+            className="kt-cancel"
           >
             {t.cancel}
           </button>
@@ -584,18 +563,10 @@ export const ExcelManagerModal: React.FC<ExcelManagerModalProps> = ({
               serverPreview.summary.error > 0 ||
               (serverPreview.summary.update > 0 && !acceptUpdates)
             }
+            className="kt-confirm"
+            aria-busy={isLoading}
             style={{
-              padding: '8px 20px',
-              borderRadius: 6,
-              border: 'none',
-              background: 'var(--accent-primary)',
-              color: 'var(--text-inverted)',
               cursor: isLoading || previewRows.length === 0 || !serverPreview ? 'not-allowed' : 'pointer',
-              fontWeight: 600,
-              fontSize: 13,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
               opacity: isLoading || previewRows.length === 0 ? 0.6 : 1,
             }}
           >

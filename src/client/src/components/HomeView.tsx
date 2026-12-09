@@ -68,11 +68,11 @@ export function HomeView({ name, documents, contracts, isLoading, hasError, coun
             <h1 id="home-title">{t.homeTitle}</h1>
             {name && <p>{tf('homeWelcome', { name })}</p>}
             <div className="home-hero-actions">
-              <button type="button" className="home-primary" onClick={onCreateDocument ?? onSearch}>
+              <button type="button" className="kt-hero-primary" onClick={onCreateDocument ?? onSearch}>
                 {onCreateDocument ? <Plus size={18} aria-hidden="true" /> : <Search size={17} aria-hidden="true" />}
                 {onCreateDocument ? t.createIncomingBtn : t.homeSearch}
               </button>
-              <button type="button" className="home-secondary" onClick={() => onSelectFilter('all')}>
+              <button type="button" className="kt-hero-secondary" onClick={() => onSelectFilter('all')}>
                 {t.homeAllRecords}<ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
@@ -82,13 +82,13 @@ export function HomeView({ name, documents, contracts, isLoading, hasError, coun
         {hasError && (
           <div className="home-feedback" role="alert">
             <span>{t.homeLoadError}</span>
-            <button type="button" className="home-text-action" onClick={onRetry}>{t.homeRetry}</button>
+            <button type="button" className="kt-text-action" onClick={onRetry}>{t.homeRetry}</button>
           </div>
         )}
 
         <section className="home-metrics" aria-label={t.navTopOverview} aria-busy={isLoading}>
           {SUMMARY.map(({ filter, label, icon: Icon, tone }) => (
-            <button key={filter} type="button" className="home-metric" onClick={() => onSelectFilter(filter)}>
+            <button key={filter} type="button" className="kt-metric" onClick={() => onSelectFilter(filter)}>
               <span className={`home-icon home-tone-${tone}`}><Icon size={19} aria-hidden="true" /></span>
               <ArrowUpRight size={17} className="home-row-arrow" aria-hidden="true" />
               <strong>{count(filter)}</strong>
@@ -101,7 +101,7 @@ export function HomeView({ name, documents, contracts, isLoading, hasError, coun
           <section className="home-panel" aria-labelledby="home-recent" aria-busy={isLoading}>
             <div className="home-panel-heading">
               <h2 id="home-recent">{t.homeRecent}</h2>
-              <button type="button" className="home-text-action" onClick={() => onSelectFilter('all')}>
+              <button type="button" className="kt-text-action" onClick={() => onSelectFilter('all')}>
                 {t.homeViewAll}<ArrowRight size={14} aria-hidden="true" />
               </button>
             </div>
@@ -113,7 +113,7 @@ export function HomeView({ name, documents, contracts, isLoading, hasError, coun
                   const label = item.kind === 'contract' ? t.contractWord : documentTypeLabel(t, item.data.doc_type);
                   return (
                     <li key={`${item.kind}:${item.data.id}`}>
-                      <button type="button" className="home-record" onClick={() => onSelectItem(item)}>
+                      <button type="button" className="kt-record" onClick={() => onSelectItem(item)}>
                         <span className={`home-icon home-tone-${item.kind === 'contract' ? 'amber' : 'green'}`}>
                           {item.kind === 'contract' ? <BriefcaseBusiness size={16} aria-hidden="true" /> : <FileText size={17} aria-hidden="true" />}
                         </span>
@@ -135,7 +135,7 @@ export function HomeView({ name, documents, contracts, isLoading, hasError, coun
             <ul className="home-list">
               {ATTENTION.map(({ filter, label, icon: Icon, tone }) => (
                 <li key={filter}>
-                  <button type="button" className="home-attention-row" onClick={() => onSelectFilter(filter)}>
+                  <button type="button" className="kt-attention" onClick={() => onSelectFilter(filter)}>
                     <span className={`home-icon home-tone-${tone}`}><Icon size={17} aria-hidden="true" /></span>
                     <span>{t[label]}</span>
                     <span className="home-attention-count">{count(filter)}</span>

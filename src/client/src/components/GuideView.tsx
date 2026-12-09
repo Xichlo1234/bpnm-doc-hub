@@ -27,7 +27,7 @@ export function GuideView({
           <h1>{g.title}</h1>
           <p>{g.intro}</p>
         </header>
-        <nav className="guide-tabs" aria-label={g.title}>
+        <nav className="kt-guide-tabs" aria-label={g.title}>
           {g.tabs.map((tab, i) => (
             <button key={tab} aria-pressed={i === section} onClick={() => setSection(i)}>
               {tab}
@@ -68,7 +68,7 @@ export function GuideView({
                 <li key={note}>{note}</li>
               ))}
             </ul>
-            <button className="btn btn-primary" onClick={() => setSection(2)}>
+            <button className="kt-btn kt-btn--primary" onClick={() => setSection(2)}>
               {g.practice}
               <ArrowUpRight size={16} />
             </button>
@@ -82,7 +82,7 @@ export function GuideView({
             <h3>{g.installHeading}</h3>
             <p>{g.installBrief}</p>
           </div>
-          <button className="btn btn-ghost" onClick={onInstall}>
+          <button className="kt-btn kt-btn--ghost" onClick={onInstall}>
             {g.install}
             <ArrowUpRight size={16} />
           </button>

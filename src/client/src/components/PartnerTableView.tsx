@@ -221,21 +221,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             onClick={handleOpenAdd}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              height: 34,
-              padding: '0 14px',
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--accent-primary)',
-              border: 'none',
-              color: 'var(--text-inverted)',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              boxShadow: 'var(--shadow-sm)',
-            }}
+            className="kt-add"
             title={t.addPartnerBtn}
           >
             <Plus size={15} />
@@ -244,20 +230,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
 
           <button
             onClick={handleExportCSV}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              height: 34,
-              padding: '0 14px',
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--bg-hover)',
-              border: '1px solid var(--border-strong)',
-              color: 'var(--text-primary)',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            className="kt-export"
             title={t.exportCsvBtn}
           >
             <Download size={14} />
@@ -410,18 +383,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5 }}>
                         <button
                           onClick={() => handleToggleLock(p)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: 28,
-                            height: 28,
-                            borderRadius: 4,
-                            border: '1px solid var(--border-subtle)',
-                            background: p.is_locked ? 'rgba(239, 68, 68, 0.1)' : 'var(--bg-surface)',
-                            color: p.is_locked ? '#ef4444' : 'var(--text-muted)',
-                            cursor: 'pointer',
-                          }}
+                          className="kt-lock" aria-pressed={p.is_locked}
                           title={p.is_locked ? t.unlockPartnerAction : t.lockPartnerAction}
                         >
                           {p.is_locked ? <Lock size={13} /> : <Unlock size={13} />}
@@ -429,18 +391,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
 
                         <button
                           onClick={() => handleOpenEdit(p)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: 28,
-                            height: 28,
-                            borderRadius: 4,
-                            border: '1px solid var(--border-subtle)',
-                            background: 'var(--bg-surface)',
-                            color: 'var(--text-secondary)',
-                            cursor: 'pointer',
-                          }}
+                          className="kt-row-edit"
                           title={t.editPartnerAction}
                         >
                           <Pencil size={13} />
@@ -448,18 +399,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
 
                         <button
                           onClick={() => handleDelete(p)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: 28,
-                            height: 28,
-                            borderRadius: 4,
-                            border: '1px solid var(--border-subtle)',
-                            background: 'var(--bg-surface)',
-                            color: '#ef4444',
-                            cursor: 'pointer',
-                          }}
+                          className="kt-row-remove"
                           title={t.deletePartnerAction}
                         >
                           <Trash2 size={13} />
@@ -467,19 +407,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
 
                         <button
                           onClick={() => setViewingContractsPartner(p)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            padding: '4px 8px',
-                            borderRadius: 4,
-                            border: '1px solid var(--border-subtle)',
-                            background: 'var(--bg-surface)',
-                            color: 'var(--accent-primary)',
-                            fontSize: 11,
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
+                          className="kt-row-link"
                           title={tf('partnerViewContractsTooltip', { name: p.name_vn })}
                         >
                           <span>{t.viewContractBtn} ({contractCount})</span>
@@ -544,7 +472,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                   </div>
                 </div>
                 <button
-                  className="modal-close"
+                  className="kt-close"
                   onClick={() => setViewingContractsPartner(null)}
                   type="button"
                   title={t.close}
@@ -610,19 +538,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                                 onSelectPartnerContracts(partner.code);
                               }
                             }}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 6,
-                              padding: '6px 12px',
-                              borderRadius: 'var(--radius-md)',
-                              background: 'var(--bg-hover)',
-                              border: '1px solid var(--border-subtle)',
-                              color: 'var(--accent-primary)',
-                              fontSize: 12,
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
+                            className="kt-open-record"
                           >
                             <span>{t.detailsBtn}</span>
                             <ArrowRight size={13} />
@@ -652,7 +568,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                   {onSelectPartnerContracts && (
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="kt-btn--secondary"
                       style={{ fontSize: 12, padding: '6px 12px' }}
                       onClick={() => {
                         const code = partner.code;
@@ -666,7 +582,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                   )}
                   <button
                     type="button"
-                    className="btn-primary"
+                    className="kt-btn--primary"
                     style={{ fontSize: 12, padding: '6px 16px' }}
                     onClick={() => setViewingContractsPartner(null)}
                   >

@@ -302,7 +302,7 @@ export const EditRecordModal: React.FC<EditRecordModalProps> = ({
               </span>
             </div>
           </div>
-          <button className="modal-close" onClick={onClose} type="button">
+          <button className="kt-close" onClick={onClose} type="button">
             <X size={18} />
           </button>
         </div>
@@ -323,13 +323,13 @@ export const EditRecordModal: React.FC<EditRecordModalProps> = ({
             {errorMessage}
             {conflictRecord && (
               <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-                <button type="button" className="btn btn-secondary" onClick={loadLatestVersion}>
+                <button type="button" className="kt-btn kt-btn--secondary" onClick={loadLatestVersion}>
                   {t.conflictLoadLatest}
                 </button>
-                <button type="button" className="btn btn-primary" onClick={mergeWithLatest}>
+                <button type="button" className="kt-btn kt-btn--primary" onClick={mergeWithLatest}>
                   {t.conflictMerge}
                 </button>
-                <button type="button" className="btn" onClick={overwriteWithMine}>
+                <button type="button" className="kt-btn" onClick={overwriteWithMine}>
                   {t.conflictKeepMine}
                 </button>
               </div>
@@ -601,7 +601,7 @@ export const EditRecordModal: React.FC<EditRecordModalProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <button
                       type="button"
-                      className="btn btn-secondary"
+                      className="kt-btn kt-btn--secondary"
                       onClick={() => contractFileInputRef.current?.click()}
                       disabled={isUploading}
                       style={{ height: 36, fontSize: 12 }}
@@ -671,10 +671,10 @@ export const EditRecordModal: React.FC<EditRecordModalProps> = ({
             </div>
 
             <div className="modal-actions" style={{ marginTop: 24 }}>
-              <button type="button" className="btn btn-ghost" onClick={onClose} disabled={isSubmitting}>
+              <button type="button" className="kt-btn kt-btn--ghost" onClick={onClose} disabled={isSubmitting}>
                 {t.cancel}
               </button>
-              <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+              <button type="submit" className="kt-btn kt-btn--primary" disabled={isSubmitting}>
                 <Save size={16} />
                 <span>{isSubmitting ? t.saving : t.saveContractChanges}</span>
               </button>
@@ -958,7 +958,7 @@ export const EditRecordModal: React.FC<EditRecordModalProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <button
                       type="button"
-                      className="btn btn-secondary"
+                      className="kt-btn kt-btn--secondary"
                       onClick={() => docFileInputRef.current?.click()}
                       disabled={isUploading}
                       style={{ height: 36, fontSize: 12 }}
@@ -1028,10 +1028,10 @@ export const EditRecordModal: React.FC<EditRecordModalProps> = ({
             </div>
 
             <div className="modal-actions" style={{ marginTop: 24 }}>
-              <button type="button" className="btn btn-ghost" onClick={onClose} disabled={isSubmitting}>
+              <button type="button" className="kt-btn kt-btn--ghost" onClick={onClose} disabled={isSubmitting}>
                 {t.cancel}
               </button>
-              <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+              <button type="submit" className="kt-btn kt-btn--primary" disabled={isSubmitting}>
                 <Save size={16} />
                 <span>{isSubmitting ? t.saving : t.saveDocumentChanges}</span>
               </button>

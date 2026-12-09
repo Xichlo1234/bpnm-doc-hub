@@ -74,17 +74,17 @@ export const ChangePasswordView: React.FC<ChangePasswordViewProps> = ({ required
       {field('cpw-new', t.cpwNew, next, setNext, 'new-password')}
       {field('cpw-confirm', t.cpwConfirm, confirm, setConfirm, 'new-password')}
       <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 16px' }}>{t.cpwRules}</p>
-      <button type="submit" className="btn btn-primary login-submit-btn" disabled={isSubmitting}>
+      <button type="submit" className="kt-btn kt-btn--primary kt-submit" disabled={isSubmitting}>
         <KeyRound size={16} />
         <span>{isSubmitting ? t.cpwSaving : t.cpwSubmit}</span>
       </button>
       {required ? (
-        <button type="button" className="btn" style={{ marginTop: 10, width: '100%' }} onClick={() => logout()}>
+        <button type="button" className="kt-btn" style={{ marginTop: 10, width: '100%' }} onClick={() => logout()}>
           <LogOut size={16} />
           <span>{t.logout}</span>
         </button>
       ) : (
-        <button type="button" className="btn" style={{ marginTop: 10, width: '100%' }} onClick={() => onDone?.()}>
+        <button type="button" className="kt-btn" style={{ marginTop: 10, width: '100%' }} onClick={() => onDone?.()}>
           <span>{t.cancel}</span>
         </button>
       )}

@@ -270,15 +270,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentFilter, onSelectFilter,
       <button
         type="button"
         key={item.filter}
-        className={`nav-item nav-subitem ${active ? 'active' : ''}`}
+        className={`kt-nav kt-nav-child ${active ? 'active' : ''}`}
         aria-current={active ? 'page' : undefined}
         onClick={() => select(item.filter)}
       >
-        <span className="nav-item-left">
+        <span className="kt-nav-label">
           <item.icon size={14} color={item.color} aria-hidden="true" />
           <span>{t[item.label]}</span>
         </span>
-        {count > 0 && <span className="nav-count-badge">{count}</span>}
+        {count > 0 && <span className="kt-badge">{count}</span>}
       </button>
     );
   };
@@ -295,7 +295,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentFilter, onSelectFilter,
         onKeyDown={handleDrawerKeys}
       >
         {onClose && (
-          <button ref={closeButton} type="button" className="btn-icon sidebar-close" onClick={onClose} title={t.close} aria-label={t.close}>
+          <button ref={closeButton} type="button" className="kt-icon kt-icon--round sidebar-close" onClick={onClose} title={t.close} aria-label={t.close}>
             <X size={16} aria-hidden="true" />
           </button>
         )}
@@ -310,15 +310,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentFilter, onSelectFilter,
                 <button
                   type="button"
                   key={entry.id}
-                  className={`nav-item nav-top ${here ? 'active' : ''}`}
+                  className={`kt-nav kt-nav-top ${here ? 'active' : ''}`}
                   aria-current={here ? 'page' : undefined}
                   onClick={() => select(filter)}
                 >
-                  <span className="nav-item-left">
+                  <span className="kt-nav-label">
                     <entry.icon size={16} aria-hidden="true" />
                     <span>{t[label]}</span>
                   </span>
-                  {count > 0 && <span className="nav-count-badge">{count}</span>}
+                  {count > 0 && <span className="kt-badge">{count}</span>}
                 </button>
               );
             }
@@ -330,16 +330,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentFilter, onSelectFilter,
               <div key={entry.id} className="nav-section">
                 <button
                   type="button"
-                  className={`nav-item nav-top nav-section-toggle ${here ? 'active-section' : ''}`}
+                  className={`kt-nav kt-nav-top kt-nav-toggle-section ${here ? 'active-section' : ''}`}
                   aria-expanded={expanded}
                   aria-controls={panelId}
                   onClick={() => setDisclosure({ filter: currentFilter, section: expanded ? null : entry.id, group: here ? activeFilters?.id ?? null : null })}
                 >
-                  <span className="nav-item-left">
+                  <span className="kt-nav-label">
                     <entry.icon size={16} aria-hidden="true" />
                     <span>{t[entry.label]}</span>
                   </span>
-                  <ChevronDown size={14} className="nav-chevron" aria-hidden="true" />
+                  <ChevronDown size={14} className="kt-chevron" aria-hidden="true" />
                 </button>
                 <div className="nav-section-body" id={panelId} hidden={!expanded}>
                   {expanded && entryGroups(entry).map((group) => {
@@ -354,14 +354,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentFilter, onSelectFilter,
                           {renderItem(primary)}
                           <button
                             type="button"
-                            className="btn-icon nav-filter-trigger"
+                            className="kt-icon kt-nav-filter"
                             aria-label={filtersLabel}
                             title={filtersLabel}
                             aria-expanded={filtersOpen}
                             aria-controls={filtersId}
                             onClick={() => setDisclosure({ filter: currentFilter, section: entry.id, group: filtersOpen ? null : group.id })}
                           >
-                            <ChevronDown className="nav-chevron" size={14} aria-hidden="true" />
+                            <ChevronDown className="kt-chevron" size={14} aria-hidden="true" />
                           </button>
                         </div>
                         <div className="nav-filter-items" id={filtersId} hidden={!filtersOpen}>
@@ -371,8 +371,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentFilter, onSelectFilter,
                     );
                   })}
                   {expanded && entry.id === 'documents' && isAdmin && (
-                    <button type="button" className="nav-item nav-subitem nav-upload" onClick={() => { onClose?.(); onOpenUpload(); }}>
-                      <span className="nav-item-left"><UploadCloud size={15} aria-hidden="true" />{t.quickUploadTitle}</span>
+                    <button type="button" className="kt-nav kt-nav-child kt-nav-upload" onClick={() => { onClose?.(); onOpenUpload(); }}>
+                      <span className="kt-nav-label"><UploadCloud size={15} aria-hidden="true" />{t.quickUploadTitle}</span>
                     </button>
                   )}
                 </div>
