@@ -54,7 +54,10 @@ export function loadSql(bytes,path=':memory:'){
     db.setAuthorizer((op, arg)=>[sqlite.SQLITE_ATTACH,sqlite.SQLITE_DETACH,sqlite.SQLITE_CREATE_VTABLE].includes(op)
       || (op===sqlite.SQLITE_PRAGMA && !['defer_foreign_keys','foreign_keys'].includes(String(arg).toLowerCase()))
       ? sqlite.SQLITE_DENY : sqlite.SQLITE_OK);
-    db.exec(bytes.toString('utf8'));
+    // Drive v3 SQL pages end at statement boundaries. Do not concatenate a
+    // large database export into one V8 string.
+    if(Array.isArray(bytes)){for(const page of bytes)db.exec(page.toString('utf8'));}
+    else db.exec(bytes.toString('utf8'));
     db.setAuthorizer(null);
     check(!db.isTransaction,'SQL_INCOMPLETE');
     db.exec('PRAGMA foreign_keys=ON');

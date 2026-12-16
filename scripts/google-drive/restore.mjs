@@ -1,7 +1,7 @@
 // Offline only. No Google credentials, D1/R2 bindings, schema upgrade or cutover.
-import {createDecipheriv, createHmac, timingSafeEqual} from 'node:crypto';
+import {createDecipheriv, createHash, createHmac, timingSafeEqual} from 'node:crypto';
 import {readFileSync, readdirSync, lstatSync, realpathSync} from 'node:fs';
-import {join, resolve, basename, sep} from 'node:path';
+import {join, resolve, basename, dirname, sep} from 'node:path';
 import {parseArgs} from 'node:util';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -32,28 +32,34 @@ export function readDrive({tenant,from,keys,out,verifyOnly=false}){
   identity(tenant);
   checkedDirs([from,keys,...(verifyOnly?[]:[out])]);
   const id=basename(resolve(from)).slice(tenant.length+1);
-  validId(id);
   check(basename(resolve(from))===tenant+'-'+id,'WRONG_TENANT');
+  validId(id);
   const cipher=key(keys,tenant+'.cipher.hex'), signature=key(keys,tenant+'.signature.hex');
   check(!cipher.equals(signature),'KEY_INVALID');
   const keyId=sha(Buffer.concat([cipher,signature])).slice(0,24);
   const names=readdirSync(from);
   const count=names.length-1;
-  check(count>0 && count<10000 && names.includes('manifest.sgb'),'INCOMPLETE');
+  check(count>=0 && count<10000 && names.includes('manifest.sgb'),'INCOMPLETE');
   const context=i=>['drive-v1',tenant,id,i].join('/');
-  function open(bytes,i){
+  function open(bytes,i,aad=context(i)){
     try{
       const dec=createDecipheriv('aes-256-gcm',cipher,bytes.subarray(0,12));
-      dec.setAAD(Buffer.from(context(i)));
+      dec.setAAD(Buffer.from(aad));
       dec.setAuthTag(bytes.subarray(-16));
       return JSON.parse(Buffer.concat([dec.update(bytes.subarray(12,-16)),dec.final()]).toString('utf8'));
     }catch{throw new Error('PART_AUTH');}
   }
-  const signed=read(from,'manifest.sgb'),body=signed.subarray(32);
-  const mac=createHmac('sha256',signature).update(context(count)+'/'+sha(body)).digest();
-  check(signed.length>60 && timingSafeEqual(mac,signed.subarray(0,32)),'MANIFEST_MAC');
-  const m=open(body,count);
-  check(m.tenant===tenant && m.id===id && m.parts===count && m.version===1 &&
+  const signed=read(from,'manifest.sgb'),incremental=count===0 && signed.subarray(0,4).toString()==='SGD3';
+  check(incremental || count>0,'INCOMPLETE');
+  const pool=join(dirname(resolve(from)),tenant+'-blocks-v3');
+  if(incremental)checkedDirs([from,pool,keys,...(verifyOnly?[]:[out])]);
+  const offset=incremental?4:0;
+  const body=signed.subarray(offset+32);
+  const aad=incremental?'drive-manifest-v3/'+tenant+'/'+id:context(count);
+  const mac=createHmac('sha256',signature).update(aad+'/'+sha(body)).digest();
+  check(body.length>28 && timingSafeEqual(mac,signed.subarray(offset,offset+32)),'MANIFEST_MAC');
+  const m=open(body,count,aad);
+  check(m.tenant===tenant && m.id===id && (incremental?m.kind==='incremental' && m.version===3:m.parts===count && m.version===1) &&
     m.keyId===keyId && m.counts.phase==='manifest' && Date.parse(m.dataAt)<=Date.now(),'REPORT_BINDING');
   if(m.kind==='source-manifest'){
     const src=m.source;
@@ -84,17 +90,55 @@ export function readDrive({tenant,from,keys,out,verifyOnly=false}){
     write(join(folder,'verified.json'),JSON.stringify(result));
     return result;
   }
-  check(m.kind==='manifest','REPORT_BINDING');
+  check(incremental || m.kind==='manifest','REPORT_BINDING');
+  function* blocks(){
+    if(!incremental){
+      let chain='';
+      for(let i=0;i<count;i++){
+        const data=read(from,String(i).padStart(6,'0')+'.sgb');
+        chain=sha(chain+':'+sha(data));
+        yield open(data,i);
+      }
+      check(chain===m.chain,'MANIFEST_CHANGED');
+      return;
+    }
+    const {pages,refs}=m.inventory;
+    check(Array.isArray(pages) && pages.length<1024 && Array.isArray(refs) && refs.length<256 &&
+      sha(JSON.stringify([m.counts.dbHash,m.counts.objectHash,m.inventory]))===m.root,'MANIFEST_CHANGED');
+    function load(hash){
+      check(typeof hash==='string' && /^[a-f0-9]{64}$/.test(hash),'BAD_BLOCK');
+      let bytes;
+      try{bytes=read(pool,hash+'.sgb');}catch{throw Error('BLOCK_MISSING');}
+      check(sha(bytes)===hash,'BLOCK_CHANGED');
+      return open(bytes,0,'drive-block-v3/'+tenant+'/'+keyId);
+    }
+    // Direct references only. A snapshot never walks another manifest. Filter
+    // entries by slot so an old pack cannot resurrect a deleted or replaced file.
+    let recent,part;
+    for(let p=0;p<=pages.length;p++){
+      const page=p===pages.length?{kind:'index',refs}:load(pages[p]);
+      check(page.kind==='index' && Array.isArray(page.refs) && page.refs.length<=291,'BAD_INDEX');
+      for(const [hash,index] of page.refs){
+        if(recent!==hash){part=load(hash);recent=hash;}
+        if(index===-1){
+          check(part.kind==='sql','BAD_SQL');
+          yield part;
+        }else{
+          check(Number.isInteger(index) && index>=0 && index<36 && part.kind==='objects' &&
+            Array.isArray(part.items) && part.items[index],'BAD_INDEX');
+          yield {kind:'objects',items:[part.items[index]]};
+        }
+      }
+    }
+  }
   function scan(output){
     const queries=[],files=[],seen=new Set();
-    let chain='',bytes=0,sqlHash='';
-    for(let i=0;i<count;i++){
-      const data=read(from,String(i).padStart(6,'0')+'.sgb');
-      chain=sha(chain+':'+sha(data));
-      const part=open(data,i);
+    let bytes=0,sqlHash='';
+    for(const part of blocks()){
       if(part.kind==='sql'){
         check(!files.length && typeof part.sql==='string','BAD_SQL');
-        queries.push(part.sql);bytes+=Buffer.byteLength(part.sql);
+        if(!output)queries.push(part.sql);
+        bytes+=Buffer.byteLength(part.sql);
         sqlHash=sha(sqlHash+':'+sha(part.sql));
       }else{
         check(part.kind==='objects' && Array.isArray(part.items),'BAD_PART');
@@ -109,10 +153,10 @@ export function readDrive({tenant,from,keys,out,verifyOnly=false}){
           if(output)write(join(output,name),buf);
         }
       }
-      check(bytes<=256*1024*1024,'COST_LIMIT');
+      check(bytes<=(incremental?64*1024**3:256*1024*1024),'COST_LIMIT');
     }
-    check(chain===m.chain && sqlHash===m.counts.dbHash && files.length===m.counts.count && bytes===m.counts.bytes,'MANIFEST_CHANGED');
-    return {sql:Buffer.from(queries.join('')),files};
+    check(sqlHash===m.counts.dbHash && files.length===m.counts.count && bytes===m.counts.bytes,'MANIFEST_CHANGED');
+    return {sql:queries,files};
   }
   // Complete readback before writing anything. Authentication includes tenant,
   // backup UUID and part index. Never use SQL or a file from a different run.
@@ -126,9 +170,12 @@ export function readDrive({tenant,from,keys,out,verifyOnly=false}){
       db.prepare('SELECT COUNT(*) AS n FROM sqlite_sequence').get().n:0;
     check(records===m.counts.records && Object.values(rows.tables).reduce((n,t)=>n+t.count,seq)===m.counts.rows,'ROW_MISMATCH');
   }finally{db.close();}
+  const sqlDigest=createHash('sha256');
+  for(const page of sql)sqlDigest.update(page);
   const report={tenant,id,keyId,dataAt:m.dataAt,manifestHash:sha(signed),schema:schemaVersion,tables:Object.keys(rows.tables).length,
     records:m.counts.records,files:files.length,legacy:audit.legacy.length,withoutPriorHash:audit.withoutPriorHash,
-    unreferenced:audit.unreferenced,shared:audit.shared,sqlHash:sha(sql),applicationChecked:false,cutover:false};
+    unreferenced:audit.unreferenced,shared:audit.shared,sqlHash:sqlDigest.digest('hex'),applicationChecked:false,cutover:false,
+    incremental,bytes:m.counts.bytes,rows:m.counts.rows,tableHash:sha(JSON.stringify(rows)),fileHash:sha(JSON.stringify(files))};
   if(verifyOnly)return report;
   const targetId=uid(),folder=join(out,targetId);
   makeDir(folder);
@@ -149,6 +196,12 @@ export function readDrive({tenant,from,keys,out,verifyOnly=false}){
   const checkup=JSON.parse(pre.stdout);
   check(!checkup.blocking.length && !checkup.info.pending_migrations.length,'PREFLIGHT');
   const result={...report,targetId,warnings:checkup.warnings.length};
+  if(incremental){
+    const proof={tenant,id,manifest:report.manifestHash,verifiedAt:Date.now(),targetId,
+      records:report.records,files:report.files,tableHash:report.tableHash,fileHash:report.fileHash,warnings:result.warnings};
+    const mac=createHmac('sha256',signature).update('drive-drill-v3/'+JSON.stringify(proof)).digest('hex');
+    write(join(folder,'drive-proof.json'),JSON.stringify({...proof,mac}));
+  }
   write(join(folder,'verified.json'),JSON.stringify(result));
   return result;
 }

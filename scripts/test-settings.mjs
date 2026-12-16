@@ -158,11 +158,17 @@ try {
           await panel.screenshot({path:join(out,'drive-'+width+'.png')});
         }
         const endpoint='**/api/admin/drive-backup';
-        let warning;
+        let warning,incremental=false,drill;
+        const receipt={id:'fake-id',folderId:folder.split('/').at(-1),count:1001,bytes:123450,records:6,completed:Date.now(),
+          stats:{added:0,reused:1001,bytesSent:0,sqlSent:0,sqlReused:5},checkedAt:Date.now(),manifest:'a'.repeat(64),unchanged:true};
         await page.route(endpoint,r=>{
-          assert.equal(r.request().method(),'GET');
+          if(r.request().method()==='POST'){
+            assert.equal(r.request().postDataJSON().action,'verify');
+            drill={verifiedAt:Date.now(),warnings:0};
+          }
           if(warning==='FETCH_FAILED')return r.fulfill({status:503,json:{code:'UNAVAILABLE'}});
           return r.fulfill({json:{configured:true,enabled:false,frequency:'weekly',weekday:5,time:'02:35',
+            incremental,tenant:'bpnm',last:incremental?{...receipt,drill}:undefined,
             folderUrl:folder,revision:'synthetic',manual:false,includeSource:false,warning,
             heartbeat:warning==='WAITING_FOR_SIGNAL'?undefined:Date.now()}});
         });
@@ -170,6 +176,7 @@ try {
           ['WAITING_FOR_SIGNAL','Chưa nhận tín hiệu','warning'],
           ['NO_FOLDER','Chưa kết nối thư mục','warning'],
           ['DRIVE_ACCESS','Không truy cập được thư mục','warning'],
+          ['DRIVE_BLOCK_MISSING','Thiếu hoặc sai dữ liệu trên Drive','warning'],
           ['SIGNAL_DELAYED','Tín hiệu chậm','delayed'],
           ['NO_SIGNAL','Mất kết nối','warning'],
           [undefined,'Đã kết nối','ok'],
@@ -185,6 +192,27 @@ try {
           assert(await detail.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
           if(!code)assert((await detail.innerText()).includes('UTC+7'));
           if(code==='NO_SIGNAL' || !code)await panel.screenshot({path:join(out,'signal-'+tone+'.png')});
+        }
+        incremental=true;
+        await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+        await panel.locator('.drive-increment').waitFor();
+        assert((await panel.locator('.drive-increment').innerText()).includes('1001'));
+        assert((await panel.locator('.drive-increment').innerText()).includes('dữ liệu không đổi'));
+        await panel.locator('.drive-verify summary').click();
+        const input=panel.locator('input[type=file]');
+        await input.setInputFiles({name:'wrong.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+        await panel.getByText(/Biên bản không hợp lệ/).waitFor();
+        assert(!drill);
+        const proof={tenant:'bpnm',id:receipt.id,manifest:receipt.manifest,verifiedAt:Date.now(),targetId:'a'.repeat(36),
+          records:6,files:1001,tableHash:'b'.repeat(64),fileHash:'c'.repeat(64),warnings:0,mac:'d'.repeat(64)};
+        await input.setInputFiles({name:'drive-proof.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(proof))});
+        await panel.locator('.drive-drill').waitFor();
+        for(const [width,height] of [[320,2080],[1280,1240]]){
+          await page.setViewportSize({width,height});
+          await device.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+          assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+          await panel.evaluate(el=>el.scrollIntoView({block:'center'}));
+          await panel.screenshot({path:join(out,'incremental-'+width+'.png')});
         }
         await page.unroute(endpoint);
         await buttons.first().click();
