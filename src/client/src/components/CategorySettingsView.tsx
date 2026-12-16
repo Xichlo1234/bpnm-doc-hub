@@ -25,7 +25,7 @@ import { api } from '../services/api.ts';
 import { UserManagerView } from './UserManagerView.tsx';
 import { AuditLogView } from './AuditLogView.tsx';
 import { BackupPanel } from './BackupPanel.tsx';
-import { DriveSchedule, DriveSignal, useDriveMonitor } from './DriveSchedule.tsx';
+import { DriveSchedule } from './DriveSchedule.tsx';
 import { TrashView } from './TrashView.tsx';
 import { allowedSettingsTab, type SettingsSubTab } from '../services/router.ts';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -51,7 +51,6 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
-  const drive=useDriveMonitor(isAdmin);
   const activeTab = allowedSettingsTab(initialSubTab, isAdmin);
   useEffect(() => {
     setIsAdding(false);
@@ -233,46 +232,14 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
   return (
     <div className="settings-workspace">
-      {/* Header bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '16px 24px',
-          background: 'var(--bg-surface)',
-          borderBottom: '1px solid var(--border-subtle)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              background: 'rgba(252, 207, 77, 0.12)',
-              color: 'var(--accent-primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <SlidersHorizontal size={22} />
-          </div>
+      <div className="settings-heading">
+        <div className="settings-intro">
+          <SlidersHorizontal size={18} aria-hidden="true" />
           <div>
-            <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-              {t.settingsReferenceCategoriesSystemConfiguration}
-            </h1>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 0 0' }}>
-              {t.settingsManageDocumentTypesIssuingAgencies}
-            </p>
+            <h1>{t.settingsReferenceCategoriesSystemConfiguration}</h1>
+            <p>{t.settingsManageDocumentTypesIssuingAgencies}</p>
           </div>
         </div>
-
-        {isAdmin && <DriveSignal monitor={drive} open={()=>{
-          changeTab('alert_settings');
-          requestAnimationFrame(()=>document.getElementById('drive-heading')?.scrollIntoView());
-        }}/>}
         {statusMessage && (
           <div
             style={{
@@ -1296,7 +1263,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
         {/* TAB 5: Contract Config & Storage */}
         {activeTab === 'contract_config' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 400px), 1fr))', gap: 20 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 400px), 1fr))', gap: 12 }}>
             {/* Contract Types Card */}
             <div
               style={{
@@ -1581,7 +1548,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
         {/* TAB 6: System Alert Settings */}
         {activeTab === 'alert_settings' && (
           <div className="settings-alerts">
-            {isAdmin && <DriveSchedule monitor={drive}/>}
+            {isAdmin && <DriveSchedule />}
             {isAdmin && <BackupPanel />}
             <div
               style={{
@@ -1590,10 +1557,10 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 borderRadius: 'var(--radius-lg)',
                 border: '1px solid var(--border-subtle)',
                 boxShadow: 'var(--shadow-sm)',
-                padding: 24,
+                padding: 14,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <BellRing size={20} color="var(--accent-primary)" />
                 <div>
                   <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
@@ -1606,7 +1573,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
               </div>
 
               <form onSubmit={handleSaveSettings}>
-                <fieldset disabled={!isAdmin} style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, border: 0, padding: 0 }}>
+                <fieldset disabled={!isAdmin} style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, border: 0, padding: 0 }}>
                   <div className="form-group">
                     <label className="form-label" style={{ fontWeight: 600 }}>
                       🔴 {t.settingsLevel1AlertThresholdUrgent}

@@ -36,9 +36,8 @@ try {
     const buttons=page.locator('.kt-settings-tab');
     await buttons.first().waitFor();
     if(!before){
-      assert.equal(await page.locator('.drive-shortcut').count(),role==='admin'?1:0);
+      assert.equal(await page.locator('.drive-signal').count(),0);
       if(role==='admin'){
-        await page.locator('.drive-shortcut[data-tone=warning]').waitFor();
         await page.locator('.header-notifications > button').click();
         await page.locator('a.drive-notification[href="/settings/alert_settings#drive-heading"]').waitFor();
         await page.locator('.header-notifications > button').click();
@@ -77,6 +76,10 @@ try {
                   return r.x<box.x-1||r.right>box.right+1||r.height<44||b.scrollWidth>b.clientWidth+1||l.scrollWidth>l.clientWidth+1||l.scrollHeight>l.clientHeight+1||b.disabled?[{i,h:r.height,w:r.width,x:r.x,right:r.right,label:[l.scrollWidth,l.clientWidth,l.scrollHeight,l.clientHeight]}]:[];
                 })};
             });
+            if(!before && lang==='vi' && viewport.width===1280){
+              const nav=await page.locator('.sidebar-nav .kt-nav-top').first().boundingBox();
+              assert(nav && await buttons.evaluateAll((list,max)=>list.every(el=>el.offsetHeight<=max),nav.height),stamp);
+            }
             checks.push({stamp,...metrics});
             if(!before && (metrics.scroll>metrics.client+1||metrics.fail.length)) errors.push(stamp);
             if(!before) {
@@ -89,7 +92,7 @@ try {
                 assert.equal(await page.locator('.settings-content').getAttribute('data-section'),tab);
                 assert.ok(await page.locator('.settings-content > *').count());
                 if(tab==='alert_settings') assert.equal(await page.locator('.backup-panel:not(.drive-schedule)').count(),role==='admin'?1:0);
-                if(tab==='alert_settings') assert.equal(await page.locator('.drive-schedule').count(),role==='admin'?1:0);
+                assert.equal(await page.locator('.drive-signal').count(),tab==='alert_settings' && role==='admin'?1:0);
                 if(tab==='alert_settings' && role==='admin'){
                   const save=page.locator('.settings-content form button[type=submit]');
                   await save.scrollIntoViewIfNeeded();
@@ -112,10 +115,11 @@ try {
         await page.locator('.kt-account').click();
         await page.locator('.user-menu-language select').selectOption('vi');
         await page.keyboard.press('Escape');
-        await page.locator('button.drive-shortcut').click();
+        await buttons.nth(tabs.indexOf('alert_settings')).click();
         const panel=page.locator('.drive-schedule');
-        await panel.locator('.drive-detail[role=alert]').waitFor();
-        assert.match(await panel.locator('.drive-detail').innerText(),/Chưa cấu hình kết nối/);
+        await panel.locator('.drive-signal[role=alert]').waitFor();
+        assert.equal(await panel.locator('.drive-signal .drive-hint').count(),1);
+        assert.match(await panel.locator('.drive-signal').innerText(),/Chưa cấu hình kết nối/);
         const link=panel.locator('input[type=url]');
         const save=panel.locator('.kt-btn--primary');
         const frequency=panel.locator('select').first();
@@ -188,10 +192,10 @@ try {
         ]){
           warning=code;
           await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-          const detail=panel.locator('.drive-detail[data-tone='+tone+']').filter({hasText:label});
+          const detail=panel.locator('.drive-signal[data-tone='+tone+']').filter({hasText:label});
           await detail.waitFor();
           assert.equal(await detail.getAttribute('role'),code?'alert':'status');
-          assert((await page.locator('.drive-shortcut').innerText()).includes(label));
+          assert.equal(await page.locator('.drive-signal').count(),1);
           assert(await detail.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
           if(!code)assert((await detail.innerText()).includes('UTC+7'));
           if(code==='NO_SIGNAL' || !code)await panel.screenshot({path:join(out,'signal-'+tone+'.png')});

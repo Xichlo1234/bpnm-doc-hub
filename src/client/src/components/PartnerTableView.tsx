@@ -138,16 +138,17 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '12px 20px',
+          padding: '8px 12px',
           background: 'var(--bg-surface)',
           borderBottom: '1px solid var(--border-subtle)',
-          gap: 16,
+          gap: 8,
+          flexWrap: 'wrap',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 460px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Building2 size={20} color="var(--accent-primary)" />
-            <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+            <h2 style={{ fontSize: 15, fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>
               {t.partnerListTitle}
             </h2>
             <span
@@ -168,7 +169,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
             style={{
               position: 'relative',
               maxWidth: 320,
-              width: '100%',
+              flex: '1 1 180px',
             }}
           >
             <Search
@@ -240,28 +241,28 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
       </div>
 
       {/* Table Container */}
-      <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
+      <div style={{ flex: 1, overflow: 'auto', padding: 10 }}>
         <div
           style={{
             background: 'var(--bg-surface)',
             borderRadius: 'var(--radius-md)',
             border: '1px solid var(--border-subtle)',
-            overflow: 'hidden',
+            overflowX: 'auto',
             boxShadow: 'var(--shadow-sm)',
           }}
         >
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+          <table className="directory-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 12.5 }}>
             <thead>
               <tr style={{ background: 'var(--bg-hover)', borderBottom: '1px solid var(--border-subtle)' }}>
-                <th style={{ padding: '10px 12px', width: 45, fontWeight: 600, color: 'var(--text-muted)' }}>{t.stt}</th>
-                <th style={{ padding: '10px 12px', width: 110, fontWeight: 600, color: 'var(--text-muted)' }}>{t.partnerCodeHeader}</th>
-                <th style={{ padding: '10px 14px', fontWeight: 600, color: 'var(--text-muted)', minWidth: 240 }}>{t.partnerNameHeader}</th>
-                <th style={{ padding: '10px 12px', width: 130, fontWeight: 600, color: 'var(--text-muted)' }}>{t.categoryColHeader}</th>
-                <th style={{ padding: '10px 12px', width: 130, fontWeight: 600, color: 'var(--text-muted)' }}>{t.taxIdHeader}</th>
-                <th style={{ padding: '10px 14px', fontWeight: 600, color: 'var(--text-muted)', minWidth: 180 }}>{t.contactPersonHeader}</th>
-                <th style={{ padding: '10px 12px', width: 100, textAlign: 'center', fontWeight: 600, color: 'var(--text-muted)' }}>{t.contractCountHeader}</th>
-                <th style={{ padding: '10px 12px', width: 110, textAlign: 'center', fontWeight: 600, color: 'var(--text-muted)' }}>{t.validityHeader}</th>
-                <th style={{ padding: '10px 12px', width: 145, textAlign: 'right', fontWeight: 600, color: 'var(--text-muted)' }}>{t.actionsHeader}</th>
+                <th style={{ width: 45 }}>{t.stt}</th>
+                <th style={{ width: 110 }}>{t.partnerCodeHeader}</th>
+                <th style={{ minWidth: 240 }}>{t.partnerNameHeader}</th>
+                <th style={{ width: 130 }}>{t.categoryColHeader}</th>
+                <th style={{ width: 130 }}>{t.taxIdHeader}</th>
+                <th style={{ minWidth: 180 }}>{t.contactPersonHeader}</th>
+                <th style={{ width: 100, textAlign: 'center' }}>{t.contractCountHeader}</th>
+                <th style={{ width: 110, textAlign: 'center' }}>{t.validityHeader}</th>
+                <th style={{ width: 145, textAlign: 'right' }}>{t.actionsHeader}</th>
               </tr>
             </thead>
             <tbody>
@@ -284,8 +285,8 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                     className="table-row-hover"
                     onClick={() => setViewingContractsPartner(p)}
                   >
-                    <td style={{ padding: '12px', color: 'var(--text-muted)', fontSize: 12 }}>{idx + 1}</td>
-                    <td style={{ padding: '12px' }}>
+                    <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>{idx + 1}</td>
+                    <td>
                       <span
                         style={{
                           fontWeight: 700,
@@ -304,7 +305,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                         {p.code}
                       </span>
                     </td>
-                    <td style={{ padding: '12px 14px' }}>
+                    <td>
                       <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>
                         {p.name_vn}
                       </div>
@@ -319,7 +320,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                         </div>
                       )}
                     </td>
-                    <td style={{ padding: '12px' }}>
+                    <td>
                       <span
                         style={{
                           fontSize: 12,
@@ -333,10 +334,10 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                         {seedLabel(language, p.category) || t.partnerLabel}
                       </span>
                     </td>
-                    <td style={{ padding: '12px', fontFamily: 'monospace', fontSize: 12, color: 'var(--text-secondary)' }}>
+                    <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'var(--text-secondary)' }}>
                       {p.tax_id || '—'}
                     </td>
-                    <td style={{ padding: '12px 14px' }}>
+                    <td>
                       {p.representative && (
                         <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)' }}>
                           👤 {p.representative}
@@ -351,7 +352,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                         <span style={{ color: 'var(--text-muted)' }}>—</span>
                       )}
                     </td>
-                    <td style={{ padding: '12px', textAlign: 'center' }}>
+                    <td style={{ textAlign: 'center' }}>
                       <span
                         style={{
                           fontWeight: 700,
@@ -365,7 +366,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                         {contractCount}
                       </span>
                     </td>
-                    <td style={{ padding: '12px', textAlign: 'center' }}>
+                    <td style={{ textAlign: 'center' }}>
                       <span
                         style={{
                           fontWeight: 600,
@@ -379,7 +380,7 @@ export const PartnerTableView: React.FC<PartnerTableViewProps> = ({
                         {activeCount}
                       </span>
                     </td>
-                    <td style={{ padding: '8px 12px', textAlign: 'right' }} onClick={e => e.stopPropagation()}>
+                    <td style={{ textAlign: 'right' }} onClick={e => e.stopPropagation()}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5 }}>
                         <button
                           onClick={() => handleToggleLock(p)}
