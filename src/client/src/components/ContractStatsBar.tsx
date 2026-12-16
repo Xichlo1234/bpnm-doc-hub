@@ -151,31 +151,15 @@ export const ContractStatsBar: React.FC<ContractStatsBarProps> = ({
       ];
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(6, 1fr)',
-        gap: 10,
-        padding: '12px 16px',
-        background: 'var(--bg-surface)',
-        borderBottom: '1px solid var(--border-subtle)',
-      }}
-    >
+    <div className="contract-stats-bar">
       {statItems.map(item => {
         const isActive = currentFilter === item.id;
         return (
           <button type="button" key={item.id} className="kt-stat-contract" aria-pressed={isActive}
             onClick={() => onSelectFilter(item.id)}>
-            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)' }}>
-                {item.label}
-              </span>
-              {item.icon}
-            </span>
-
-            <span style={{ fontSize: 18, fontWeight: 700, color: item.color }}>
-              {item.count}
-            </span>
+            <span className="stat-card-icon">{item.icon}</span>
+            <span className="stat-card-label">{item.label}</span>
+            <span className="stat-card-value" style={{color:item.color}}>{item.count}</span>
           </button>
         );
       })}

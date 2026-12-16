@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, CloudUpload, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CheckCircle2, CloudUpload, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { DrivePreferences, DriveView } from '../../../server/routes/driveBackup.ts';
 import { api } from '../services/api.ts';
 import { useLanguage } from '../context/LanguageContext.tsx';
@@ -12,9 +12,9 @@ const date=(t?:number)=>t?formatSystemDateTime(new Date(t).toISOString()):'—';
 const plan=({folderUrl,frequency,weekday,time,revision,enabled,includeSource}:DriveView):DrivePreferences=>
   ({folderUrl,frequency,weekday,time,revision,enabled,includeSource});
 
-// Keep one observer across all management tabs. A late GET must not replace a
-// newer save, or give a false green status after the browser goes offline.
-export function useDriveMonitor(admin:boolean){
+// Only the admin backup panel polls for details. The notification bell
+// continues to surface connection issues when the panel is closed.
+function useDriveMonitor(){
   const [saved,setSaved]=useState<DriveView>();
   const [unavailable,setUnavailable]=useState(false);
   const request=useRef(0);
@@ -24,16 +24,14 @@ export function useDriveMonitor(admin:boolean){
     setUnavailable(false);
   },[]);
   const refresh=useCallback(async()=>{
-    if(!admin)return;
     const id=++request.current;
     try{
       const result=await api.driveSchedule();
       if(id===request.current)accept(result);
     }catch{if(id===request.current)setUnavailable(true);}
-  },[admin,accept]);
+  },[accept]);
   const running=!!saved?.running;
   useEffect(()=>{
-    if(!admin){setSaved(undefined);setUnavailable(false);return;}
     function offline(){request.current++;setUnavailable(true);}
     void refresh();
     const timer=setInterval(()=>{if(!document.hidden && navigator.onLine)void refresh();},running?10000:30000);
@@ -47,7 +45,7 @@ export function useDriveMonitor(admin:boolean){
       window.removeEventListener('online',refresh);
       window.removeEventListener('focus',refresh);
     };
-  },[admin,refresh,running]);
+  },[refresh,running]);
   // Never display "connected" from an empty or older response without proof.
   const warning=unavailable?'DRIVE_UNAVAILABLE':saved?.warning ??
     (saved && (!saved.configured?'NOT_CONFIGURED':!saved.folderUrl?'NO_FOLDER':!saved.heartbeat?'WAITING_FOR_SIGNAL':undefined));
@@ -55,32 +53,26 @@ export function useDriveMonitor(admin:boolean){
 }
 
 type Monitor=ReturnType<typeof useDriveMonitor>;
-export function DriveSignal({monitor,open}:{monitor:Monitor;open?:()=>void}){
+function DriveSignal({monitor}:{monitor:Monitor}){
   const {t}=useLanguage();
   const {saved,warning}=monitor;
   const loading=!saved && !warning;
   const state=driveStatus(t,warning);
   const text=loading?t.driveChecking:state.label;
   const tone=loading?'loading':!warning?'ok':warning==='SIGNAL_DELAYED'?'delayed':'warning';
-  const icon=loading?<RefreshCw size={17}/>:warning?<AlertTriangle size={18}/>:<CheckCircle2 size={18}/>;
-  const content=<>
-    {icon}
-    <span>
+  const Icon=loading?RefreshCw:warning?AlertTriangle:CheckCircle2;
+  return <div className="drive-signal" data-tone={tone} role={warning?'alert':'status'}>
+    <Icon size={15} aria-hidden="true"/>
+    <div>
       <strong>Google Drive · {text}</strong>
-      {saved?.heartbeat && <small>{t.driveLastSignal} · {date(saved.heartbeat)} (UTC+7)</small>}
-      {!open && warning && <span className="drive-hint">{state.hint}</span>}
-    </span>
-  </>;
-  if(open)return <button type="button" className="drive-signal drive-shortcut" data-tone={tone}
-    onClick={open} title={t.driveTitle}>
-    {content}<ChevronRight size={17} aria-hidden="true"/>
-  </button>;
-  return <div className="drive-signal drive-detail" data-tone={tone} role={warning?'alert':'status'}>
-    {content}
+      {saved?.heartbeat && <small><span>{t.driveLastSignal} · </span>{date(saved.heartbeat)} (UTC+7)</small>}
+      {warning && <span className="drive-hint">{state.hint}</span>}
+    </div>
   </div>;
 }
 
-export function DriveSchedule({monitor}:{monitor:Monitor}){
+export function DriveSchedule(){
+  const monitor=useDriveMonitor();
   const {t,tf,language}=useLanguage();
   const {saved,unavailable}=monitor;
   const [draft,setDraft]=useState<DrivePreferences>();

@@ -428,14 +428,15 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
               {(isUrgent || isExpired) && !isLiquidated && (
                 <div
                   style={{
-                    padding: '12px 18px',
+                    padding: '8px 10px',
                     borderRadius: 'var(--radius-md)',
                     background: 'var(--urgent-bg)',
                     border: '1px solid var(--urgent-border)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    marginBottom: 16,
+                    flexWrap: 'wrap',
+                    gap: 6,
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -563,7 +564,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                 </div>
 
                 {c.renewal_terms && (
-                  <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
+                  <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
                     <span className="info-cell-label">{t.renewalTermsLabel}</span>
                     <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
                       {c.renewal_terms}
@@ -724,7 +725,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
               {d.deadline_status && (
                 <div
                   style={{
-                    padding: '12px 18px',
+                    padding: '8px 10px',
                     borderRadius: 'var(--radius-md)',
                     background:
                       d.deadline_status.level === 'overdue'
@@ -742,7 +743,8 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    marginBottom: 16,
+                    flexWrap: 'wrap',
+                    gap: 6,
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -784,12 +786,13 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
               {d.directive && (
                 <div
                   style={{
-                    padding: '14px 18px',
+                    padding: '8px 10px',
                     borderRadius: 'var(--radius-md)',
                     background: 'rgba(217, 119, 6, 0.08)',
                     border: '1px solid rgba(217, 119, 6, 0.3)',
                     borderLeft: '4px solid #D97706',
-                    marginBottom: 16,
+                    flexWrap: 'wrap',
+                    gap: 6,
                   }}
                 >
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#B45309', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
@@ -924,7 +927,7 @@ export const DetailPane: React.FC<DetailPaneProps> = ({
                 </div>
 
                 {d.summary && (
-                  <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
+                  <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
                     <span className="info-cell-label">{t.documentSummaryLabel}</span>
                     <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6, lineHeight: 1.6 }}>
                       {d.summary}
