@@ -126,7 +126,19 @@ try {
         assert.equal(await frequency.inputValue(),'weekly');
         assert.equal(await panel.locator('input[type=time]').inputValue(),'02:35');
         assert.equal(await panel.locator('select').last().inputValue(),'5');
-        assert(await panel.locator('input[type=checkbox]').isDisabled());
+        const toggles=panel.locator('input[type=checkbox]');
+        assert.equal(await toggles.count(),2);
+        assert(await toggles.first().isDisabled());
+        assert(await toggles.last().isChecked());
+        await toggles.last().uncheck();
+        await save.click();
+        await panel.locator('[role=status]').waitFor();
+        await page.reload();
+        await link.waitFor();
+        assert.equal(await toggles.last().isChecked(),false);
+        assert.equal(await frequency.inputValue(),'weekly');
+        assert.equal(await panel.locator('input[type=time]').inputValue(),'02:35');
+        assert.equal(await panel.locator('select').last().inputValue(),'5');
         for(const [width,height] of [[1280,950],[390,1150],[320,1150]]){
           await page.setViewportSize({width,height});
           await device.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});

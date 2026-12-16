@@ -655,7 +655,7 @@ export const api = {
   },
 
   // Notifications
-  async getNotifications(): Promise<{ notifications: any[]; unreadCount: number }> {
+  async getNotifications(): Promise<{ notifications: any[]; unreadCount: number; driveAlert?: string }> {
     const res = await customFetch(`${API_BASE}/notifications`);
     if (!res.ok) {
       return { notifications: [], unreadCount: 0 };
@@ -871,8 +871,8 @@ export const api = {
     if (!res.ok) throw new Error(trServerError((await res.json().catch(() => ({}))) as any, tr('srvInternalError')));
   },
 
-  async driveSchedule(body?:{action:'save';plan:import('../../../server/routes/driveBackup.ts').DrivePreferences} |
-    {action:'queue';revision:string}): Promise<import('../../../server/routes/driveBackup.ts').DriveView> {
+  async driveSchedule(body?:{action:'save';plan:import('../../../server/routes/driveBackup.ts').DrivePreferences;cancel?:string} |
+    {action:'queue'|'source';revision:string}): Promise<import('../../../server/routes/driveBackup.ts').DriveView> {
     const res=await customFetch(API_BASE+'/admin/drive-backup',body?
       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
     if(!res.ok)throw new Error(((await res.json().catch(()=>({}))) as {code?:string}).code || 'DRIVE_SETTINGS');

@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pwaShell } from './scripts/pwa-shell';
+import { releaseBackup } from './scripts/google-drive/release';
 import { androidAssets } from './scripts/android/assets';
 import type { IncomingMessage, ServerResponse } from 'http';
 import path from 'path';
@@ -10,6 +11,7 @@ export default defineConfig({
     react(),
     pwaShell(),
     androidAssets(),
+    releaseBackup(),
     {
       name: 'hono-dev-api',
       configureServer(server) {

@@ -96,7 +96,7 @@ Xem [cổng triển khai staging](docs/ops/DEPLOY_RUNBOOK.md#staging) trước k
 ### Sao lưu và khôi phục
 
 Quản trị viên có thể [kết nối Google Drive qua Apps Script](docs/ops/GOOGLE_DRIVE.md) và lưu lịch theo giờ, ngày hoặc tuần ở `/settings/alert_settings`.
-Tính năng tắt mặc định, cần cấu hình một lần và kiểm chứng độc lập trước khi vận hành.
+Lịch dữ liệu mặc định tắt. Khi đã kết nối và lưu thư mục, mã nguồn được lưu riêng khi phát hành phiên bản mới. Có thể tắt riêng mục này. Xem [bản sao trên Windows, cảnh báo và kiểm chứng](docs/ops/GOOGLE_DRIVE.md#7-bản-sao-độc-lập-trên-windows).
 
 Xem [hướng dẫn vận hành riêng cho SGII và BPNM](docs/ops/BACKUP_RESTORE.md). Mọi lệnh từ xa cần chọn `--tenant document-manage` hoặc `--tenant bpnm`. PR09 yêu cầu đích riêng. Lịch mặc định tắt.
 
