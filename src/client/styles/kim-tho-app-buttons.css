@@ -505,6 +505,8 @@
 .local-recovery h4 svg { color: var(--accent-primary); }
 .local-recovery p { margin: 5px 0 12px; }
 .local-recovery svg { flex-shrink: 0; }
+.recovery-latest { margin-top: 8px; font-size: 14px; color: var(--text-secondary); }
+.recovery-latest time { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
 .recovery-sources { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,245px),1fr)); }
 .local-recovery .kt-btn { min-width: 0; height: auto; line-height: 1.45; padding: 10px 14px; text-decoration: none; }
 .local-recovery .kt-btn[aria-expanded=true], .local-recovery .kt-btn:focus-visible {

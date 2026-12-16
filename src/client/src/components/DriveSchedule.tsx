@@ -149,7 +149,7 @@ export function DriveSchedule({monitor}:{monitor:Monitor}){
       </button>
     </header>
     <DriveSignal monitor={monitor}/>
-    {saved?.tenant==='document-manage' && <LocalRecovery/>}
+    {saved?.tenant==='document-manage' && <LocalRecovery dataAt={last?.started}/>}
     {form && saved && <>
       <p>{t.driveExplanation}</p>
       {saved.incremental && <div className="drive-increment">

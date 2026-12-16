@@ -48,7 +48,7 @@ New-PrivateVerifierFolder $Work
 New-PrivateVerifierFolder $tools
 # Install only the verifier and its static dependencies. Never load code from a
 # changing checkout, synced Drive, restored database or uploads at runtime.
-$files = @('scripts/google-drive/auto-verify.mjs','scripts/google-drive/restore.mjs',
+$files = @('scripts/google-drive/auto-verify.mjs','scripts/google-drive/restore.mjs','scripts/google-drive/latest-recovery.mjs',
     'scripts/backup/archive.mjs','scripts/backup/snapshot.mjs','scripts/lib/tenant.mjs',
     'scripts/lib/preflight-core.mjs','scripts/preflight.mjs','src/server/utils/partnerCodes.mjs','wrangler.jsonc')
 foreach ($schema in Get-ChildItem -LiteralPath (Join-Path $repo 'migrations') -File -Filter '*.sql') {

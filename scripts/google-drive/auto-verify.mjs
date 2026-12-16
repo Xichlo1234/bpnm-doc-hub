@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {check,identity,root} from '../lib/tenant.mjs';
 import {sha} from '../backup/snapshot.mjs';
 import {readDrive} from './restore.mjs';
+import {startMirror} from './latest-recovery.mjs';
 
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const hash=/^[a-f0-9]{64}$/;
@@ -140,7 +141,16 @@ export async function runVerifier(config,{activate=false,send=post}={}){
     if(!existsSync(dest))mkdirSync(dest,{mode:0o700});
     const receipt=join(directory(dest),'drive-proof.json');
     // Retry an unacknowledged upload without redoing a successful restore.
-    if(existsSync(receipt))return verifyLocalProof(receipt,task,tenant,sig);
+    const mirrorEnabled=tenant==='document-manage' && config.mirror===true;
+    if(existsSync(receipt)){
+      const previous=verifyLocalProof(receipt,task,tenant,sig);
+      if(mirrorEnabled){
+        const from=join(directory(join(base,'BanSaoMaHoa')),tenant+'-'+task.id);
+        const copy=readDrive({tenant,from,keys,verifyOnly:true,expectedManifest:task.manifest});
+        check(copy.tableHash===previous.tableHash && copy.fileHash===previous.fileHash,'LOCAL_STORAGE');
+      }
+      return previous;
+    }
     const from=match(task);
     const disk=statfsSync(base);
     check(disk.bavail*disk.bsize>task.bytes*2+128*1024**2,'NOT_ENOUGH_SPACE');
@@ -149,12 +159,19 @@ export async function runVerifier(config,{activate=false,send=post}={}){
     const out=join(base,name);
     mkdirSync(out,{mode:0o700});
     try{
-      const report=readDrive({tenant,from,keys,out,expectedManifest:task.manifest});
+      const mirror=mirrorEnabled?startMirror(config,task):null;
+      const report=readDrive({tenant,from,keys,out,expectedManifest:task.manifest,onBlock:mirror?.onBlock});
       check(report.incremental && report.bytes===task.bytes && uuid.test(report.targetId),'RESTORE_FAILED');
       const file=join(directory(join(out,report.targetId)),'drive-proof.json');
       const proof=verifyLocalProof(file,task,tenant,sig);
       check(proof.targetId===report.targetId && proof.tableHash===report.tableHash &&
         proof.fileHash===report.fileHash && report.warnings===proof.warnings,'RESTORE_FAILED');
+      if(mirror){
+        mirror.publish(report);
+        const copy=readDrive({tenant,keys,from:join(base,'BanSaoMaHoa',tenant+'-'+task.id),
+          verifyOnly:true,expectedManifest:task.manifest});
+        check(copy.tableHash===report.tableHash && copy.fileHash===report.fileHash,'LOCAL_STORAGE');
+      }
       const staged=join(dest,'proof-'+randomUUID()+'.tmp');
       writeNew(staged,Buffer.from(JSON.stringify(proof)));
       check(!existsSync(receipt),'LOCAL_STORAGE');
