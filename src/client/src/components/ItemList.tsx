@@ -111,7 +111,7 @@ export const ItemList: React.FC<ItemListProps> = ({
                   <div className="record-card-top">
                     {getFileBadge(c.file_name)}
                     <div className="record-card-info">
-                      <div className="record-card-title">{c.title}</div>
+                      <div className="record-card-title" title={c.title}>{c.title}</div>
                       <div className="record-card-subtitle">
                         {c.contract_number} · {c.party_b}
                       </div>
@@ -140,7 +140,7 @@ export const ItemList: React.FC<ItemListProps> = ({
                   <div className="record-card-top">
                     {getFileBadge(d.file_name, d.doc_type)}
                     <div className="record-card-info">
-                      <div className="record-card-title">{d.title}</div>
+                      <div className="record-card-title" title={d.title}>{d.title}</div>
                       <div className="record-card-subtitle">
                         {d.document_number}
                         {d.original_doc_number && ` (${d.original_doc_number})`} · {(d.doc_type === 'internal_outgoing' ? d.recipient : d.issuer || d.recipient) || t.docTypeInternal}
@@ -149,7 +149,7 @@ export const ItemList: React.FC<ItemListProps> = ({
                   </div>
 
                   <div className="record-card-bottom">
-                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <div className="record-labels">
                       <span className="urgency-badge info" style={{ fontSize: 10, padding: '2px 6px' }}>
                         {documentTypeLabel(t, d.doc_type)}
                       </span>

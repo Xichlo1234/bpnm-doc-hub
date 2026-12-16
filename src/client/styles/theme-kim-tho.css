@@ -171,18 +171,6 @@ progress {
   border-image: linear-gradient(180deg, rgba(252, 207, 77, 0.55), rgba(252, 207, 77, 0.08)) 1;
 }
 
-/* ---------- Sổ công văn nội bộ: hàng thư mục Đến / Đi ---------- */
-.document-stats-bar .stat-card-label {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-@media (min-width: 721px) {
-  .document-stats-bar {
-    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  }
-}
-
 /* Thanh công cụ Sổ Công Văn. Sidebar giữ điều hướng giữa các sổ. */
 .register-toolbar, .register-context, .register-search, .register-filter-heading, .register-context h1 {
   display: flex;

@@ -263,18 +263,18 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
       {/* Top Toolbar */}
       <div
         style={{
-          padding: '12px 20px',
+          padding: '8px 12px',
           borderBottom: '1px solid var(--border-subtle)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 16,
+          gap: 8,
           flexWrap: 'wrap',
           background: 'var(--bg-surface-subtle)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+          <h2 style={{ fontSize: 15, fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>
             {t.contractTable}
           </h2>
           <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
@@ -321,20 +321,9 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
         </div>
       </div>
 
-      {/* Advanced Filter Bar (Identical styling to DocumentTableView) */}
-      <div
-        style={{
-          padding: '10px 20px',
-          borderBottom: '1px solid var(--border-subtle)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          flexWrap: 'wrap',
-          background: 'var(--bg-surface)',
-        }}
-      >
+      <div className="contract-filters">
         {/* Keyword Search */}
-        <div style={{ position: 'relative', flex: '1 1 240px', minWidth: 200 }}>
+        <div style={{ position: 'relative', flex: '1 1 230px', minWidth: 0 }}>
           <Search
             size={14}
             color="var(--text-muted)"
@@ -354,7 +343,6 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <select
             className="filter-select"
-            style={{ height: 34, fontSize: 13, padding: '0 8px', borderRadius: 6 }}
             value={filterPartner}
             onChange={e => setFilterPartner(e.target.value)}
           >
@@ -369,7 +357,6 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <select
             className="filter-select"
-            style={{ height: 34, fontSize: 13, padding: '0 8px', borderRadius: 6 }}
             value={filterType}
             onChange={e => setFilterType(e.target.value)}
           >
@@ -384,7 +371,6 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <select
             className="filter-select"
-            style={{ height: 34, fontSize: 13, padding: '0 8px', borderRadius: 6 }}
             value={filterDept}
             onChange={e => setFilterDept(e.target.value)}
           >
@@ -399,7 +385,6 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <select
             className="filter-select"
-            style={{ height: 34, fontSize: 13, padding: '0 8px', borderRadius: 6 }}
             value={filterStatus}
             onChange={e => setFilterStatus(e.target.value)}
           >
@@ -416,7 +401,6 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <select
             className="filter-select"
-            style={{ height: 34, fontSize: 13, padding: '0 8px', borderRadius: 6 }}
             value={filterCurrency}
             onChange={e => setFilterCurrency(e.target.value)}
           >
@@ -431,7 +415,6 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <select
             className="filter-select"
-            style={{ height: 34, fontSize: 13, padding: '0 8px', borderRadius: 6 }}
             value={filterYear}
             onChange={e => setFilterYear(e.target.value)}
           >
@@ -457,7 +440,7 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
 
       {/* Responsive Data Table */}
       <div style={{ flex: 1, overflow: 'auto' }}>
-        <table
+        <table className="directory-table contracts-table"
           style={{
             width: '100%',
             borderCollapse: 'collapse',
@@ -475,41 +458,41 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
                 zIndex: 10,
               }}
             >
-              <th style={{ padding: '10px 14px', width: 45, color: 'var(--text-muted)', fontWeight: 700 }}>{t.stt}</th>
+              <th style={{ width: 45 }}>{t.stt}</th>
               <th
-                style={{ padding: '10px 14px', color: 'var(--text-muted)', fontWeight: 700, cursor: 'pointer' }}
+                style={{ cursor: 'pointer' }}
                 onClick={() => toggleSort('contract_number')}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   {t.contractNumber} <ArrowUpDown size={12} />
                 </div>
               </th>
-              <th style={{ padding: '10px 14px', color: 'var(--text-muted)', fontWeight: 700, minWidth: 220 }}>
+              <th style={{ minWidth: 185 }}>
                 {t.contractTitleCol}
               </th>
-              <th style={{ padding: '10px 14px', color: 'var(--text-muted)', fontWeight: 700, minWidth: 160 }}>
+              <th style={{ minWidth: 140 }}>
                 {t.partnerBCol}
               </th>
-              <th style={{ padding: '10px 14px', color: 'var(--text-muted)', fontWeight: 700 }}>{t.departmentCol}</th>
+              <th>{t.departmentCol}</th>
               <th
-                style={{ padding: '10px 14px', color: 'var(--text-muted)', fontWeight: 700, cursor: 'pointer' }}
+                style={{ cursor: 'pointer' }}
                 onClick={() => toggleSort('value')}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   {t.valueCol} <ArrowUpDown size={12} />
                 </div>
               </th>
-              <th style={{ padding: '10px 14px', color: 'var(--text-muted)', fontWeight: 700 }}>{t.signedDateCol}</th>
+              <th>{t.signedDateCol}</th>
               <th
-                style={{ padding: '10px 14px', color: 'var(--text-muted)', fontWeight: 700, cursor: 'pointer' }}
+                style={{ cursor: 'pointer' }}
                 onClick={() => toggleSort('end_date')}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   {t.endDateCol} <ArrowUpDown size={12} />
                 </div>
               </th>
-              <th style={{ padding: '10px 14px', color: 'var(--text-muted)', fontWeight: 700 }}>{t.urgencyStatusCol}</th>
-              <th style={{ padding: '10px 14px', color: 'var(--text-muted)', fontWeight: 700, textAlign: 'center' }}>
+              <th>{t.urgencyStatusCol}</th>
+              <th style={{ textAlign: 'center' }}>
                 {t.actions}
               </th>
             </tr>
@@ -537,36 +520,36 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
                     onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => onSelectContract(c)}
                   >
-                    <td style={{ padding: '12px 14px', color: 'var(--text-muted)' }}>{idx + 1}</td>
-                    <td style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--accent-primary)' }}>
+                    <td style={{ color: 'var(--text-muted)' }}>{idx + 1}</td>
+                    <td style={{ fontWeight: 600, color: 'var(--accent-primary)' }}>
                       {c.contract_number}
                     </td>
-                    <td style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         {c.file_name && <FileText size={14} color="#d45364" style={{ flexShrink: 0 }} />}
                         <span>{c.title}</span>
                       </div>
                     </td>
-                    <td style={{ padding: '12px 14px', color: 'var(--text-secondary)' }}>
+                    <td style={{ color: 'var(--text-secondary)' }}>
                       {c.party_b}
                     </td>
-                    <td style={{ padding: '12px 14px', color: 'var(--text-muted)' }}>
+                    <td style={{ color: 'var(--text-muted)' }}>
                       {c.department || '—'}
                     </td>
-                    <td style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                       {formatCurrencyValue(c.value, curr)} {getCurrencySymbol(curr)}
                     </td>
-                    <td style={{ padding: '12px 14px', color: 'var(--text-secondary)' }}>
+                    <td style={{ color: 'var(--text-secondary)' }}>
                       {c.signed_date}
                     </td>
-                    <td style={{ padding: '12px 14px', color: 'var(--text-secondary)' }}>
+                    <td style={{ color: 'var(--text-secondary)' }}>
                       {c.end_date || t.indefiniteTerm}
                     </td>
-                    <td style={{ padding: '12px 14px' }}>
+                    <td>
                       <UrgencyBadge urgency={c.urgency} />
                     </td>
                     <td
-                      style={{ padding: '12px 14px', textAlign: 'center' }}
+                      style={{ textAlign: 'center' }}
                       onClick={e => e.stopPropagation()}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
