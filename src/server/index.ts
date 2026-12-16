@@ -17,7 +17,7 @@ import { trashRouter } from './routes/trash.ts';
 import { historyRouter } from './routes/history.ts';
 import { adminRouter } from './routes/admin.ts';
 import { sourceVersion } from './utils/driveRelease.ts';
-import { driveAgent } from './routes/driveBackup.ts';
+import { driveAgent, driveVerifier } from './routes/driveBackup.ts';
 import { importsRouter } from './routes/imports.ts';
 import { requests, store, StoreLeaseExpiredError } from './db/store.ts';
 import { getDatabase } from './db/database.ts';
@@ -89,6 +89,7 @@ app.get('/api/source-version',c=>{
 // Signed machine requests have their own authentication and atomic progress
 // checks. Avoid taking the interactive store lease for paged read-only exports.
 app.post('/api/drive-agent', async c => withSecurityHeaders(await driveAgent(c)));
+app.post('/api/drive-verifier',bodyLimit({maxSize:3072}),async c=>withSecurityHeaders(await driveVerifier(c)));
 
 // Database middleware: refreshes the in-memory cache before the request (if another isolate wrote)
 // and commits this request's changes after it. See MemoryStore in db/store.ts.

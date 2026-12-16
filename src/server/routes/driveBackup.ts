@@ -7,6 +7,8 @@ import { archiveKeyId, BackupFailure, controlKey, digest, initial, isReady, need
 
 import { sourceVersion, type SourceRun } from '../utils/driveRelease.ts';
 import {applyDelta,emptyStats,prepareIncrement,type Stats,type Point,type Delta} from '../utils/driveIncremental.ts';
+import {drill,enqueue,machineRequest,recordFailure,validateDrill,verificationKey,verificationView,
+  type Verification,type VerificationTask} from '../utils/driveVerification.ts';
 
 const periods=['hourly','daily','weekly'] as const;
 const preferences=z.object({
@@ -16,8 +18,9 @@ const preferences=z.object({
 export type DrivePreferences=z.infer<typeof preferences>;
 type Success={id:string; started:number; completed:number; count:number; bytes:number; records:number; folderId:string;
   point?:Point;stats?:Stats;unchanged?:boolean;checkedAt?:number;full?:boolean;
-  drill?:{verifiedAt:number;warnings:number}};
+  drill?:{verifiedAt:number;warnings:number;automatic?:boolean}};
 type State=DrivePreferences & {changed:number; editor:string; manual:boolean; lastSlot?:number; heartbeat?:number;
+  verification?:Verification;
   error?:string; failedAt?:number; job?:Run; last?:Success; v3?:boolean;forceFull?:boolean;
   sourcePending?:boolean; lastSource?:(SourceRun & {folderId:string;id:string;completed:number;keyId:string});
   sourceError?:string; sourceFailedAt?:number; failedRevision?:string; lastStep?:number;
@@ -77,7 +80,7 @@ async function commit({db,key,old,state,rows}:Current){
   need(result,'PLAN_CONFLICT');
 }
 const pendingId=(s:State)=>s.job?.id || (s.manual?'queue':s.sourcePending?'source':'');
-type SignalState=Pick<State,'folderUrl'|'heartbeat'|'job'|'lastStep'|'error'|'sourceError'>;
+type SignalState=Pick<State,'folderUrl'|'heartbeat'|'job'|'lastStep'|'error'|'sourceError'|'verification'>;
 // Only a signed "ready" after a successful folder check is a heartbeat.
 // Saving a plan, polling, or copying an older release is not a connection test.
 export function driveWarning(s:SignalState,now=Date.now(),configured=true){
@@ -90,7 +93,10 @@ export function driveWarning(s:SignalState,now=Date.now(),configured=true){
   if(now-s.heartbeat>=20*60000)return 'NO_SIGNAL';
   if(now-s.heartbeat>=10*60000)return 'SIGNAL_DELAYED';
   if(s.job && now-(s.lastStep??s.job.started)>=20*60000)return 'NO_PROGRESS';
-  return s.error || s.sourceError;
+  if(s.error || s.sourceError)return s.error || s.sourceError;
+  if(s.verification?.issue)return 'VERIFY_FAILED';
+  if(s.verification?.waitingSince && now-s.verification.waitingSince>=24*3600000)return 'VERIFY_DELAYED';
+  return undefined;
 }
 
 // Returned only to admins through the existing notification feed. Never persist
@@ -109,6 +115,7 @@ function archived(s:State,folder:string){
 function view(state:State,env:DriveEnv){
   const {revision,folderUrl,enabled,frequency,time,weekday,heartbeat,error,failedAt,job,manual,last}=state;
   return {revision,folderUrl,enabled,frequency,time,weekday,heartbeat,error,failedAt,manual,
+    verification:verificationView(state.verification),
     incremental:state.v3===true,last:last?{...last,point:undefined,manifest:last.point?.manifest}:undefined,
     tenant:env.ANDROID_TENANT,configured:isReady(env),changed:state.changed,
     includeSource:state.includeSource!==false,sourceVersion:sourceVersion()?.revision,
@@ -118,14 +125,6 @@ function view(state:State,env:DriveEnv){
       bytes:job.pos.bytes,phase:job.pos.phase,stats:job.incremental?.stats}:null};
 }
 export type DriveView=ReturnType<typeof view>;
-const sha=z.string().regex(/^[a-f0-9]{64}$/);
-// The offline verifier signs this exact projection after materialising and
-// checking an isolated SQLite database and all files. No keys in the UI.
-const drill=z.object({
-  tenant:z.enum(['document-manage','bpnm']),id:z.uuid(),manifest:sha,verifiedAt:z.number().int().positive(),
-  targetId:z.uuid(),records:z.number().int().nonnegative(),files:z.number().int().nonnegative(),
-  tableHash:sha,fileHash:sha,warnings:z.number().int().nonnegative(),mac:sha
-}).strict();
 const configRequest=z.discriminatedUnion('action',[
   z.object({action:z.literal('verify'),proof:drill,revision:z.string().max(36)}).strict(),
   z.object({action:z.literal('save'),plan:preferences,cancel:z.string().max(36).optional()}).strict(),
@@ -149,14 +148,11 @@ driveAdmin.post('/',async c=>{
   try{
     need(s.revision===(data.action==='save'?data.plan.revision:data.revision),'PLAN_CONFLICT');
     if(data.action==='verify'){
-      const {mac,...proof}=data.proof,last=s.last;
+      const proof=data.proof,last=s.last;
       need(isReady(env) && last?.point && last.folderId===driveFolderId(s.folderUrl) &&
-        proof.tenant===env.ANDROID_TENANT && last.id===proof.id && proof.manifest===last.point.manifest &&
-        last.point.keyId===await archiveKeyId(env) && proof.records===last.records && proof.files===last.count &&
-        proof.verifiedAt>=last.started && proof.verifiedAt<=Date.now()+120000 &&
+        last.point.keyId===await archiveKeyId(env) &&
         proof.verifiedAt>(last.drill?.verifiedAt??0),'PROOF_INVALID');
-      const key=await crypto.subtle.importKey('raw',secret(env.DRIVE_MANIFEST_KEY),{name:'HMAC',hash:'SHA-256'},false,['verify']);
-      need(await crypto.subtle.verify('HMAC',key,secret(mac),new TextEncoder().encode('drive-drill-v3/'+JSON.stringify(proof))),'PROOF_INVALID');
+      await validateDrill(env,proof,{id:last.id,manifest:last.point.manifest,records:last.records,files:last.count},last.started);
       last.drill={verifiedAt:proof.verifiedAt,warnings:proof.warnings};
     }else if(data.action!=='save'){
       need(isReady(env) && !!driveFolderId(s.folderUrl),'NOT_CONFIGURED');
@@ -182,7 +178,7 @@ driveAdmin.post('/',async c=>{
       record.state={...plan,includeSource:plan.includeSource??s.includeSource,folderUrl:url,
         revision:crypto.randomUUID(),editor:getAuthUser(c)!.id,changed:sameSchedule?s.changed:Date.now(),
         manual:false,last:s.last,lastSource:s.lastSource,sourceHistory:s.sourceHistory,
-        ...(sameFolder?{heartbeat:s.heartbeat,v3:s.v3,error:s.error,failedAt:s.failedAt,lastSlot:s.lastSlot,
+        ...(sameFolder?{verification:s.verification,heartbeat:s.heartbeat,v3:s.v3,error:s.error,failedAt:s.failedAt,lastSlot:s.lastSlot,
           ...(plan.includeSource===false?{}:{sourceError:s.sourceError,sourceFailedAt:s.sourceFailedAt,failedRevision:s.failedRevision})}:{})};
     }
     await commit(record);
@@ -192,6 +188,80 @@ driveAdmin.post('/',async c=>{
     throw e;
   }
 });
+
+// A separate signed channel for the offline verifier. It cannot change
+// schedules, start a backup, export private data or impersonate an admin.
+export async function driveVerifier(c:Context){
+  c.header('Cache-Control','no-store');
+  if(!c.req.header('X-Drive-Verification'))return c.json({code:'AUTH_REQUIRED'},401);
+  const env=(c.env??{}) as DriveEnv;
+  const denied=()=>c.json({code:'VERIFIER_UNAVAILABLE'},403);
+  if(!isReady(env))return denied();
+  try{
+    const a=await machineRequest(c,env);
+    if(!a)return denied();
+    const record=await current(env),s=record.state,last=s.last,now=Date.now();
+    need(s.v3 && last?.point && last.folderId===driveFolderId(s.folderUrl),'NO_POINT');
+    if(a.action==='inspect' || a.action==='activate'){
+      need(last.point.keyId===a.keyId,'KEY_CHANGED');
+      if(a.action==='activate'){
+        need(a.id===last.id && a.manifest===last.point.manifest,'POINT_CHANGED');
+        if(!s.verification){
+          s.verification={epoch:crypto.randomUUID(),registered:now,issued:0,handled:0,failed:0,attempt:0};
+          await commit(record);
+        }
+      }
+      return c.json({id:last.id,manifest:last.point.manifest,active:!!s.verification});
+    }
+    const v=s.verification;
+    need(v,'NOT_PAIRED');
+    // Do not compete with a running upload for its progress checkpoint.
+    if(s.job){
+      need(a.action==='poll','JOB_BUSY');
+      return c.json({task:null,pending:v.issued-v.handled});
+    }
+    if(v.handled===v.issued || (v.retryAt && now<v.retryAt)){
+      need(a.action==='poll','STALE_CHECK');
+      return c.json({task:null,retryAt:v.retryAt,pending:v.issued-v.handled});
+    }
+    const fetchTask=async(n:number)=>{
+      const key=verificationKey(env.ANDROID_TENANT,v,n);
+      const row=await record.db.prepare('SELECT value FROM meta WHERE key=?').bind(key).first<{value:string}>();
+      need(row,'MISSING_CHECK');
+      return {key,task:JSON.parse(row.value) as VerificationTask};
+    };
+    const {key,task}=await fetchTask(v.handled+1);
+    if(a.action==='poll')return c.json({task:{...task,attempt:v.attempt},pending:v.issued-v.handled});
+    need(a.run===task.run && a.attempt===v.attempt,'STALE_CHECK');
+    if(a.action==='failure'){
+      if(!recordFailure(v,a.code,now)){
+        await commit(record);
+        return c.json({ok:true,retryAt:v.retryAt});
+      }
+    }else{
+      const p=a.proof;
+      need(task.keyId===a.keyId && p.targetId!==v.last?.targetId,'PROOF_INVALID');
+      await validateDrill(env,p,task,task.checkedAt);
+      v.last={at:p.verifiedAt,warnings:p.warnings,id:task.id,checkedAt:task.checkedAt,targetId:p.targetId};
+      delete v.issue;
+      // A PC can be several backups behind. Never mark a later run verified,
+      // even when both checks refer to the same unchanged manifest.
+      if(v.handled+1===v.issued && last.id===task.id && last.point.manifest===task.manifest &&
+        last.checkedAt===task.checkedAt && p.verifiedAt>(last.drill?.verifiedAt??0)){
+        last.drill={verifiedAt:p.verifiedAt,warnings:p.warnings,automatic:true};
+      }
+    }
+    // Atomically convert the pending entry into a receipt, and advance FIFO.
+    record.rows=[{key,value:JSON.stringify({run:task.run,checkedAt:task.checkedAt,
+      ...(a.action==='receipt'?{proof:a.proof}:{id:task.id,error:a.code,failedAt:now})})}];
+    v.handled++;v.attempt=0;delete v.retryAt;
+    v.waitingSince=v.handled<v.issued?(await fetchTask(v.handled+1)).task.checkedAt:undefined;
+    await commit(record);
+    return c.json({ok:true});
+  }catch(e){
+    return e instanceof BackupFailure?c.json({code:e.message},409):c.json({code:'VERIFIER_UNAVAILABLE'},503);
+  }
+}
 
 const requestSchema=z.object({
   action:z.enum(['poll','ready','step','ack','failure']),tenant:z.enum(['document-manage','bpnm']),
@@ -329,6 +399,14 @@ export async function driveAgent(c:Context){
               s.last.point={keyId:job.keyId,manifest:pending.hash,root:pending.delta.root};
               s.last.stats=inc.stats;s.last.checkedAt=now;s.last.full=inc.full;
             }
+          }
+          // Commit the queue entry with the final Google acknowledgement,
+          // including no-change runs that reuse an existing recovery point.
+          if(inc && s.verification && s.last.point){
+            const row=enqueue(s.verification,env.ANDROID_TENANT,{run:job.id,checkedAt:now,
+              id:s.last.id,manifest:s.last.point.manifest,keyId:s.last.point.keyId,
+              files:s.last.count,records:s.last.records,bytes:s.last.bytes});
+            record.rows=[...(record.rows??[]),row];
           }
           // Do not start back-to-back catch-up jobs when one spans several slots.
           s.lastSlot=dueSlot(s,now);

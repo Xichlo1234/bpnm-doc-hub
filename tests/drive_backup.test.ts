@@ -9,7 +9,8 @@ describe('Google Drive schedule and offline recovery with fake Google services',
       });
       expect(report).toContain(tenant+' source offline 6 records 1001 objects 2 legacy 0 differences');
       expect(report).toContain(tenant+' incremental offline 1001 files 0 differences');
-      expect(report).toMatch(/pass 20\b/);
+      expect(report).toContain(tenant+' auto verifier delivered 3 proofs with no retained plaintext');
+      expect(report).toMatch(/pass 24\b/);
       expect(report).toMatch(/skipped 0\b/);
     },110000);
   }

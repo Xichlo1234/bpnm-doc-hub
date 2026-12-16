@@ -12,6 +12,7 @@ import { fixture, appTest, oracle } from '../backup/fixtures.mjs';
 import { packSource } from './source-archive.mjs';
 import { receiveDrive,saveRelease } from './windows.mjs';
 import { readDrive } from './restore.mjs';
+import { runVerifier } from './auto-verify.mjs';
 import { sha } from '../backup/snapshot.mjs';
 
 const tenant=process.env.SYNTHETIC_DRIVE_TENANT??'document-manage';
@@ -387,6 +388,7 @@ test('warnings distinguish a missing heartbeat, stalled progress, a new plan and
   assert.equal(driveWarning({...state,sourceError:'DRIVE_WRITE'},now),'DRIVE_WRITE');
   assert.equal(driveWarning({...state,heartbeat:now,job:{started:old}},now),'NO_PROGRESS');
   assert.equal(driveWarning({...state,heartbeat:now},now),undefined);
+  assert.equal(driveWarning({...state,heartbeat:now,verification:{waitingSince:now-86400000}},now),'VERIFY_DELAYED');
   assert.equal(driveWarning({...state,changed:now},now),'WAITING_FOR_SIGNAL');
 });
 
@@ -636,6 +638,179 @@ test('v3 still archives a source release once, read-only monitoring stays idle, 
   assert.equal((await measure()).writes,0);
 });
 
+const verifier={tenant,drive:dest,keys,base:join(base,'auto')};
+const requestLog=[];
+const transport=async(url,init)=>{
+  assert.equal(url,'https://'+tenant+'.tungcv.vn/api/drive-verifier');
+  const fields=JSON.parse(init.body);
+  assert(![archive,signature,env.DRIVE_AGENT_SECRET,'uploads/','drive.google.com',dest].some(s=>init.body.includes(s)));
+  assert(init.body.length<2048);
+  requestLog.push({url,init,action:fields.action});
+  const res=await app.fetch(new Request(url,init),env);
+  if(!res.ok)throw Error('HTTP_'+res.status);
+  return res.json();
+};
+const auto=opts=>runVerifier(verifier,{send:transport,...opts});
+const sendAgain=async entry=>app.fetch(new Request(entry.url,entry.init),env);
+const checkReceipts=n=>{
+  assert.deepEqual(readdirSync(verifier.base),['receipts']);
+  const dir=join(verifier.base,'receipts');
+  const ids=readdirSync(dir);
+  assert.equal(ids.filter(id=>readdirSync(join(dir,id)).length).length,n);
+  for(const id of ids)assert(readdirSync(join(dir,id)).every(f=>f==='drive-proof.json'));
+};
+test('activation binds signed local verifier to the correct point. Idle, source and failed backups never start a restore',async()=>{
+  mkdirSync(verifier.base);
+  assert.equal((await get()).verification,undefined);
+  await assert.rejects(auto(),/HTTP_409/);
+  await assert.rejects(auto({activate:true,send:async(url,init)=>{
+    init.headers['X-Drive-Verification']=createHmac('sha256',Buffer.from(env.DRIVE_AGENT_SECRET,'hex'))
+      .update('drive-verifier-v1\n'+init.body).digest('hex');
+    return transport(url,init);
+  }}),/HTTP_403/);
+  await assert.rejects(runVerifier({...verifier,drive:cfg.restore},{activate:true,send:transport}),/DRIVE_SYNC/);
+  assert.equal((await get()).verification,undefined);
+  assert.equal((await auto({activate:true})).state,'paired');
+  const v=await get();
+  assert.equal(v.verification.pending,0);
+  const stamp=()=>env.DB.prepare('SELECT total_changes() AS n').first();
+  const before=await stamp();
+  assert.equal((await auto()).state,'idle');
+  assert.deepEqual(await stamp(),before);
+  const {url,init}=requestLog.at(-1);
+  const wrong=JSON.parse(init.body);
+  for(const change of [{tenant:tenant==='bpnm'?'document-manage':'bpnm'},{time:1},{nonce:'invalid'}]){
+    const payload=JSON.stringify({...wrong,...change});
+    const headers={'Content-Type':'application/json','X-Drive-Verification':createHmac('sha256',Buffer.from(signature,'hex'))
+      .update('drive-verifier-v1\n'+payload).digest('hex')};
+    assert.equal((await app.fetch(new Request(url,{method:'POST',headers,body:payload}),env)).status,403);
+  }
+  deploy('d'.repeat(40));await queued('source');await measure();
+  assert.equal((await get()).verification.pending,0);
+  await queued();
+  await assert.rejects(measure({stuck:true}),/DRIVE_LIMIT/);
+  assert.equal((await get()).verification.pending,0);
+  assert.deepEqual(readdirSync(verifier.base),[]);
+});
+
+test('offline backlog checks every successful data run, including no-change. Stale checks cannot promote the latest',async()=>{
+  await queued();await measure();
+  const first=(await get()).last;
+  await queued();const again=await measure();
+  assert.equal(again.writes+again.gets,0);
+  assert.equal((await get()).last.id,first.id);
+  assert.equal((await get()).verification.pending,2);
+  const previous=(await get()).last.drill;
+  let receipts=0;
+  const send=async(url,init)=>{
+    const a=JSON.parse(init.body);
+    if(a.action!=='receipt')return transport(url,init);
+    receipts++;
+    if(receipts===1){
+      for(const bad of [{mac:hex()},{id:randomUUID()},{verifiedAt:1},{files:a.proof.files+1}]){
+        const body=JSON.stringify({...a,proof:{...a.proof,...bad}});
+        const headers={...init.headers,'X-Drive-Verification':createHmac('sha256',Buffer.from(signature,'hex'))
+          .update('drive-verifier-v1\n'+body).digest('hex')};
+        assert.equal((await app.fetch(new Request(url,{...init,body,headers}),env)).status,409);
+      }
+      assert.equal((await get()).verification.pending,2);
+    }
+    const result=await transport(url,init);
+    if(receipts===1){
+      const status=await get();
+      assert.equal(status.verification.pending,1);
+      assert.deepEqual(status.last.drill,previous);
+      assert.equal((await sendAgain(requestLog.at(-1))).status,409);
+    }
+    return result;
+  };
+  const out=await auto({send});
+  assert.equal(out.completed,2);checkReceipts(2);
+  const v=await get();
+  assert.equal(v.verification.pending,0);assert.equal(v.verification.last.id,first.id);
+  assert(v.last.drill.automatic && v.last.drill.verifiedAt>=v.last.checkedAt);
+  assert.equal(v.last.drill.warnings,v.verification.last.warnings);
+  assert.equal((await sendAgain(requestLog.at(-1))).status,409);
+  assert.equal((await auto()).state,'idle');
+  await queued();const repeat=await measure();
+  assert.equal(repeat.writes+repeat.gets,0);
+  assert.equal((await get()).verification.pending,1);
+});
+test('missing Drive data backs off, interrupted receipt reuses the proof, successful trial erases its own plaintext only',async()=>{
+  const before=await get(),id=before.last.id;
+  const home=point(id).from,tmp=join(base,'not-synced');
+  renameSync(home,tmp);
+  try{
+    assert.equal((await auto()).code,'DRIVE_SYNC');
+    const failed=requestLog.at(-1);
+    assert.equal((await sendAgain(failed)).status,409);
+    assert.equal((await auto()).state,'deferred');
+    assert.equal((await feed(admin)).driveAlert,'VERIFY_FAILED');
+    assert.equal((await feed(user)).driveAlert,undefined);
+    assert.deepEqual((await get()).last.drill,before.last.drill);
+  }finally{renameSync(tmp,home);}
+  const key='drive_backup_agent:'+tenant;
+  const row=JSON.parse((await env.DB.prepare('SELECT value FROM meta WHERE key=?').bind(key).first()).value);
+  row.verification.retryAt=1;
+  await env.DB.prepare('UPDATE meta SET value=? WHERE key=?').bind(JSON.stringify(row),key).run();
+  let held;
+  await assert.rejects(auto({send:async(url,init)=>{
+    if(JSON.parse(init.body).action==='receipt'){held=JSON.parse(init.body).proof;throw Error('OFFLINE');}
+    return transport(url,init);
+  }}),/OFFLINE/);
+  assert(held);checkReceipts(3);
+  assert.equal((await get()).verification.pending,1);
+  assert.equal((await auto()).completed,1);
+  assert.deepEqual(JSON.parse(requestLog.at(-1).init.body).proof,held);
+  checkReceipts(3);
+  const done=await get();
+  assert.equal(done.warning,undefined);assert.equal(done.verification.pending,0);
+  assert.equal(done.last.drill.verifiedAt,held.verifiedAt);
+  assert.equal((await get()).last.id,id);
+  assert.equal((await get()).enabled,before.enabled);
+  console.log(tenant+' auto verifier delivered 3 proofs with no retained plaintext');
+});
+
+test('exhausted retries do not block the next run, unrelated directories survive cleanup, no polling writes',async()=>{
+  const untouched=join(verifier.base,'work-12345678-'+randomUUID()+'-'+hex());
+  mkdirSync(untouched);
+  writeFileSync(join(untouched,'foreign.txt'),'untouched');
+  await assert.rejects(auto(),/LOCAL_CLEANUP|BUSY/);
+  assert.equal(readFileSync(join(untouched,'foreign.txt'),'utf8'),'untouched');
+  renameSync(untouched,join(base,'not-our-data'));
+  const old=(await get()).last.drill;
+  await queued();await measure();
+  const key='drive_backup_agent:'+tenant;
+  const stalled=()=>runVerifier({...verifier,drive:cfg.restore},{send:transport});
+  for(let i=0;i<4;i++){
+    assert.equal((await stalled()).code,'DRIVE_SYNC');
+    const status=await get();
+    assert.deepEqual(status.last.drill,old);
+    if(i<3){
+      assert.equal(status.verification.attempt,i+1);
+      assert.equal((await auto()).state,'deferred');
+      const row=JSON.parse((await env.DB.prepare('SELECT value FROM meta WHERE key=?').bind(key).first()).value);
+      row.verification.retryAt=1;
+      await env.DB.prepare('UPDATE meta SET value=? WHERE key=?').bind(JSON.stringify(row),key).run();
+    }
+  }
+  const done=await get();
+  assert.equal(done.verification.failed,1);
+  assert.equal(done.verification.pending,0);assert.equal(done.warning,'VERIFY_FAILED');
+  assert.equal((await auto()).state,'idle');
+  await queued();const next=await measure();
+  assert.equal(next.writes+next.gets,0);
+  const view=await get();
+  assert.equal(view.verification.pending,1);
+  const prev=await env.DB.prepare('SELECT total_changes() AS n').first();
+  assert.equal((await auto({activate:true})).state,'paired');
+  assert.deepEqual(await env.DB.prepare('SELECT total_changes() AS n').first(),prev);
+  assert.equal((await auto()).completed,1);
+  const ok=await get();
+  assert.equal(ok.verification.failed,1);assert.equal(ok.warning,undefined);
+  assert(ok.last.drill.verifiedAt>old.verifiedAt);
+  checkReceipts(4);
+});
 if(process.env.SYNTHETIC_DRIVE_LARGE==='1')test('restore 260 MiB without the previous 256 MiB limit',async()=>{
   const data=Buffer.alloc(5*1024*1024,3),etag=sha(data);
   for(let i=0;i<52;i++){

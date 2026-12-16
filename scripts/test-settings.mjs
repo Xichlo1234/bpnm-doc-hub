@@ -158,7 +158,7 @@ try {
           await panel.screenshot({path:join(out,'drive-'+width+'.png')});
         }
         const endpoint='**/api/admin/drive-backup';
-        let warning,incremental=false,drill;
+        let warning,incremental=false,drill,verification;
         const receipt={id:'fake-id',folderId:folder.split('/').at(-1),count:1001,bytes:123450,records:6,completed:Date.now(),
           stats:{added:0,reused:1001,bytesSent:0,sqlSent:0,sqlReused:5},checkedAt:Date.now(),manifest:'a'.repeat(64),unchanged:true};
         await page.route(endpoint,r=>{
@@ -168,7 +168,7 @@ try {
           }
           if(warning==='FETCH_FAILED')return r.fulfill({status:503,json:{code:'UNAVAILABLE'}});
           return r.fulfill({json:{configured:true,enabled:false,frequency:'weekly',weekday:5,time:'02:35',
-            incremental,tenant:'bpnm',last:incremental?{...receipt,drill}:undefined,
+            incremental,verification,tenant:'bpnm',last:incremental?{...receipt,drill}:undefined,
             folderUrl:folder,revision:'synthetic',manual:false,includeSource:false,warning,
             heartbeat:warning==='WAITING_FOR_SIGNAL'?undefined:Date.now()}});
         });
@@ -177,6 +177,8 @@ try {
           ['NO_FOLDER','Chưa kết nối thư mục','warning'],
           ['DRIVE_ACCESS','Không truy cập được thư mục','warning'],
           ['DRIVE_BLOCK_MISSING','Thiếu hoặc sai dữ liệu trên Drive','warning'],
+          ['VERIFY_FAILED','Chưa kiểm chứng được bản sao','warning'],
+          ['VERIFY_DELAYED','Chờ kiểm chứng quá 24 giờ','warning'],
           ['SIGNAL_DELAYED','Tín hiệu chậm','delayed'],
           ['NO_SIGNAL','Mất kết nối','warning'],
           [undefined,'Đã kết nối','ok'],
@@ -207,6 +209,14 @@ try {
           records:6,files:1001,tableHash:'b'.repeat(64),fileHash:'c'.repeat(64),warnings:0,mac:'d'.repeat(64)};
         await input.setInputFiles({name:'drive-proof.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(proof))});
         await panel.locator('.drive-drill').waitFor();
+        verification={pending:2,issue:'DRIVE_SYNC',failed:0,retryAt:Date.now()+300000};
+        await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+        await panel.locator('.drive-auto').filter({hasText:'Đang chờ kiểm chứng · 2 lượt'}).waitFor();
+        assert((await panel.locator('.drive-auto').innerText()).includes('DRIVE_SYNC'));
+        verification={pending:0,failed:0,last:{at:Date.now(),warnings:0}};
+        drill={verifiedAt:Date.now(),warnings:0,automatic:true};
+        await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+        await panel.locator('.drive-drill').filter({hasText:'Đã kiểm chứng tự động'}).waitFor();
         for(const [width,height] of [[320,2080],[1280,1240]]){
           await page.setViewportSize({width,height});
           await device.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});

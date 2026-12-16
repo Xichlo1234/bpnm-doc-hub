@@ -28,7 +28,7 @@ function checkedDirs(list){
   paths.forEach((p,i)=>check(!paths.some((q,j)=>i!==j && p.startsWith(q)),'UNSAFE_DESTINATION'));
 }
 
-export function readDrive({tenant,from,keys,out,verifyOnly=false}){
+export function readDrive({tenant,from,keys,out,verifyOnly=false,expectedManifest}){
   identity(tenant);
   checkedDirs([from,keys,...(verifyOnly?[]:[out])]);
   const id=basename(resolve(from)).slice(tenant.length+1);
@@ -50,6 +50,7 @@ export function readDrive({tenant,from,keys,out,verifyOnly=false}){
     }catch{throw new Error('PART_AUTH');}
   }
   const signed=read(from,'manifest.sgb'),incremental=count===0 && signed.subarray(0,4).toString()==='SGD3';
+  if(expectedManifest)check(incremental && sha(signed)===expectedManifest,'MANIFEST_CHANGED');
   check(incremental || count>0,'INCOMPLETE');
   const pool=join(dirname(resolve(from)),tenant+'-blocks-v3');
   if(incremental)checkedDirs([from,pool,keys,...(verifyOnly?[]:[out])]);
