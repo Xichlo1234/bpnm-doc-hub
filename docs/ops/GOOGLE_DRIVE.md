@@ -129,7 +129,9 @@ Không cần migration, khóa mới, thay đổi Code.gs, tác vụ Windows hay 
 
 Trong **Quản trị → Tham Số Cảnh Báo & Hệ Thống → Sao lưu tự động lên Google Drive**, ngay dưới trạng thái kết nối, chọn **Phục hồi từ ổ D** hoặc **Phục hồi từ Google Drive** rồi chọn **Mở trên Windows**. Nếu trình duyệt hỏi, cho phép mở công cụ SGII trên máy đã cài. Với Google Drive, dùng đúng tài khoản Drive cho máy tính và chờ đồng bộ các khối của bản sao.
 
-Kiểm tra nguồn và mốc dữ liệu hiện trên cửa sổ Windows. Hai nút dùng đúng mốc của hai tệp `1-Tu-o-D.cmd` và `2-Tu-Google-Drive.cmd` trên máy. Mốc có thể cũ hơn dòng đầu của lịch sử. Nhấn Enter để chỉ kiểm tra. Khi cần dựng bản riêng, gõ `1` và nhấn Enter. Mở thư mục mới mà công cụ báo sau khi đọc lại thành công. Bản này chứa dữ liệu nhạy cảm đã giải mã. Bảo vệ thư mục và chỉ dọn bản dựng vừa tạo sau khi hoàn tất kiểm tra.
+**Chọn mốc mới nhất.** Sau khi nâng cấp theo mục 4.4, hai nút và các tệp `1-Tu-o-D.cmd`, `2-Tu-Google-Drive.cmd` tự chọn mốc dữ liệu SGII v3 mới nhất đọc được tại từng nguồn. Màn hình quản trị hiển thị thời điểm bắt đầu mốc dữ liệu của thư mục đã lưu. Windows hiện thời điểm và mã của mốc thực sự đã chọn. Đối chiếu hai thời điểm trước khi xác nhận, nhất là khi máy vừa bật lại.
+
+Nhấn Enter để chỉ kiểm tra. Khi cần dựng bản riêng, gõ `1` và nhấn Enter. Công cụ kiểm tra lại đúng mã mốc và SHA-256 đã hiển thị, kể cả khi bản mới xuất hiện trong lúc chờ. Mở thư mục mới công cụ báo sau khi đọc lại thành công. Bản này chứa dữ liệu nhạy cảm đã giải mã. Bảo vệ thư mục và chỉ dọn bản dựng vừa tạo sau khi hoàn tất kiểm tra.
 
 Trang quản trị chỉ phát yêu cầu mở công cụ. Trình duyệt không biết Windows đã hoàn tất hay chưa. Xem kết quả trong cửa sổ Windows và `verified.json`. Hai nút không thay đổi D1, R2, lịch, khóa, mã nguồn hay Thùng rác. Phục hồi lên hệ thống thật cần đối soát riêng theo `BACKUP_RESTORE.md`.
 
@@ -148,6 +150,22 @@ Chạy dòng cài đặt cuối sau khi kiểm tra đạt. Trình cài từ ch�
 API `POST /api/admin/drive-backup/local-recovery` chỉ nhận nguồn `disk` hoặc `drive` từ quản trị viên SGII cùng nguồn gốc. Liên kết có chữ ký dùng một lần trên máy, hiệu lực 90 giây. Trình mở chỉ truyền lựa chọn cố định `D` hoặc `Drive` đến bộ phục hồi nội bộ đã đối chiếu SHA-256. Không truyền đường dẫn, khóa, dữ liệu hay tùy chọn tự giải mã qua trình duyệt. Thư mục `opened` chỉ giữ dấu dùng một lần dưới dạng tệp rỗng. Không chuyển tiếp liên kết. Khi hết hạn, bấm **Thử lại**. Nếu không có cửa sổ, kiểm tra máy đang dùng, đồng hồ, quyền mở ứng dụng của trình duyệt và hai tệp trong thư mục `D:\KhoiPhuc-SGII-*`. Có thể chạy trực tiếp một trong hai tệp đó khi website không truy cập được.
 
 Để ngừng tích hợp trên máy, kiểm tra lệnh đăng ký đang trỏ chính xác tới trình mở đã cài. Gỡ riêng đăng ký `HKCU\Software\Classes\sgii-recovery` và giữ lại các bản sao, bộ khóa và bộ kiểm chứng. Không gỡ các đăng ký của phần mềm khác. Không cần thay Code.gs, thêm biến Cloudflare, migration hay cấu hình BPNM.
+
+### 4.4. Nâng cấp máy SGII để tự chọn mốc và lưu bản mã hóa độc lập
+
+Áp dụng riêng cho máy có trình mở ở mục 4.3, bộ kiểm chứng đã ghép nối ở mục 4.1, tài khoản Google Drive đang đồng bộ và ổ D cục bộ NTFS. Giữ bộ khóa ở nơi an toàn tách khỏi bản mã hóa. Mở Windows PowerShell 5.1 bằng đúng tài khoản vận hành, chạy từng lệnh từ gốc mã nguồn đã kiểm tra khi tác vụ `DocHub-Verify-document-manage` đang ở trạng thái Ready.
+
+```powershell
+.\scripts\google-drive\Update-LocalRecovery.ps1 -CheckOnly
+.\scripts\google-drive\Update-LocalRecovery.ps1
+```
+
+Chạy lệnh thứ hai khi kiểm tra đạt. Công cụ xác thực quyền thư mục, hàm băm và phiên bản, sao chép mốc mới nhất từ Drive, đọc lại trên D, nâng cấp công cụ tại máy rồi kiểm tra riêng hai nguồn. Bản trước của các tệp chương trình được giữ cùng mã lần cài đặt. Thất bại khi thử sẽ hoàn nguyên các tệp đã thay. Không cần kết nối lại, đổi Cloudflare, sửa Code.gs, cài lịch khác hay ghép nối BPNM.
+
+- Khi bật `mirror` cho SGII, tác vụ kiểm chứng dùng lại các khối mã hóa đã đọc từ Drive. Chỉ các khối chưa có mới được ghi vào `BanSaoMaHoa\document-manage-blocks-v3` dưới thư mục làm việc của bộ kiểm chứng. Mỗi tệp được kiểm tra SHA-256, không ghi đè nếu nội dung cũ khác. Sau khi đủ khối, công cụ công bố thư mục mốc và kiểm tra lại bản trên D trước khi gửi biên bản. Nếu hết dung lượng hoặc có lỗi, kiểm tra trạng thái kiểm chứng trong quản trị và nhật ký Task Scheduler. Lúc nhàn rỗi không quét lại Drive. Máy tắt sẽ nhận các lượt chờ khi đăng nhập và có mạng.
+- Nút ổ D đọc bản mã hóa tại máy kể cả khi ổ Google Drive mất kết nối. Nút Drive đọc thư mục đã cấu hình trong bộ kiểm chứng. Nếu website mất kết nối, chạy trực tiếp tệp lệnh tương ứng. Khi Drive chưa đồng bộ, hai mốc có thể khác nhau. Nếu không thấy mốc dự kiến, chờ đồng bộ rồi kiểm tra lại thay vì xác nhận mốc cũ.
+- Thứ tự dựa vào thời gian của manifest đã xác thực, bỏ qua mốc mã nguồn, thư mục tạm, biên bản và dữ liệu khác đơn vị. Nếu bản mới thiếu khối hoặc bị hỏng, công cụ thử bản cũ hơn và cảnh báo. Không có bản hợp lệ thì dừng. Bản cũ định dạng v1 có thể xử lý riêng theo mục 4.
+- Không có thao tác tự dọn các mốc cũ. Các mốc có thể dùng chung khối. Muốn khôi phục một đợt đã chuyển vào Thùng rác, khôi phục nhóm về thư mục riêng, giữ nguyên thư mục khối kề các mốc. Đối chiếu mốc và tất cả khối trước khi dùng. Không thay thế kho đang hoạt động.
 
 ## 5. Sự cố và giới hạn
 

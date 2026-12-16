@@ -159,7 +159,8 @@ try {
         }
         const endpoint='**/api/admin/drive-backup';
         let warning,incremental=false,drill,verification,tenant='bpnm';
-        const receipt={id:'fake-id',folderId:folder.split('/').at(-1),count:1001,bytes:123450,records:6,completed:Date.now(),
+        const receipt={id:'fake-id',folderId:folder.split('/').at(-1),count:1001,bytes:123450,records:6,
+          started:Date.UTC(2026,11,16,12,48,48),completed:Date.now(),
           stats:{added:0,reused:1001,bytesSent:0,sqlSent:0,sqlReused:5},checkedAt:Date.now(),manifest:'a'.repeat(64),unchanged:true};
         await page.route(endpoint,r=>{
           if(r.request().method()==='POST'){
@@ -296,6 +297,8 @@ try {
         tenant='document-manage';
         await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
         await recovery.waitFor();
+        assert.match(await recovery.locator('time').innerText(),/19:48:48/);
+        assert.match(await recovery.innerText(),/tự tìm bản sao mới nhất/);
         assert.equal(requested.length,0);
         const disk=recovery.getByRole('button',{name:'Phục hồi từ ổ D',exact:true});
         const drive=recovery.getByRole('button',{name:'Phục hồi từ Google Drive',exact:true});

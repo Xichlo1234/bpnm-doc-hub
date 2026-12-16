@@ -28,7 +28,7 @@ function checkedDirs(list){
   paths.forEach((p,i)=>check(!paths.some((q,j)=>i!==j && p.startsWith(q)),'UNSAFE_DESTINATION'));
 }
 
-export function readDrive({tenant,from,keys,out,verifyOnly=false,expectedManifest}){
+function openArchive({tenant,from,keys,out,verifyOnly=false,expectedManifest}){
   identity(tenant);
   checkedDirs([from,keys,...(verifyOnly?[]:[out])]);
   const id=basename(resolve(from)).slice(tenant.length+1);
@@ -62,6 +62,19 @@ export function readDrive({tenant,from,keys,out,verifyOnly=false,expectedManifes
   const m=open(body,count,aad);
   check(m.tenant===tenant && m.id===id && (incremental?m.kind==='incremental' && m.version===3:m.parts===count && m.version===1) &&
     m.keyId===keyId && m.counts.phase==='manifest' && Date.parse(m.dataAt)<=Date.now(),'REPORT_BINDING');
+  return {id,signature,keyId,count,open,signed,incremental,pool,m};
+}
+
+// Authenticate the small header first, independently of file and directory
+// modification times. Only a full readDrive can establish recoverability.
+export function inspectDataPoint({tenant,from,keys}){
+  const {id,signed,incremental,m}=openArchive({tenant,from,keys,verifyOnly:true});
+  check(incremental && Number.isFinite(Date.parse(m.dataAt)),'NOT_DATA_POINT');
+  return {id,dataAt:m.dataAt,manifest:sha(signed)};
+}
+
+export function readDrive({tenant,from,keys,out,verifyOnly=false,expectedManifest,onBlock}){
+  const {id,signature,keyId,count,open,signed,incremental,pool,m}=openArchive({tenant,from,keys,out,verifyOnly,expectedManifest});
   if(m.kind==='source-manifest'){
     const src=m.source;
     check(src && /^[a-f0-9]{40}$/.test(src.revision) && /^[a-f0-9]{64}$/.test(src.hash)
@@ -111,7 +124,9 @@ export function readDrive({tenant,from,keys,out,verifyOnly=false,expectedManifes
       let bytes;
       try{bytes=read(pool,hash+'.sgb');}catch{throw Error('BLOCK_MISSING');}
       check(sha(bytes)===hash,'BLOCK_CHANGED');
-      return open(bytes,0,'drive-block-v3/'+tenant+'/'+keyId);
+      const block=open(bytes,0,'drive-block-v3/'+tenant+'/'+keyId);
+      onBlock?.(hash,bytes);
+      return block;
     }
     // Direct references only. A snapshot never walks another manifest. Filter
     // entries by slot so an old pack cannot resurrect a deleted or replaced file.

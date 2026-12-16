@@ -2,6 +2,7 @@ import React,{useEffect,useId,useRef,useState} from 'react';
 import {CloudDownload,ExternalLink,HardDrive,MonitorCheck} from 'lucide-react';
 import {useLanguage} from '../context/LanguageContext.tsx';
 import {api} from '../services/api.ts';
+import {formatSystemDateTime} from '../utils/dateTime.ts';
 
 type Source='disk'|'drive';
 type Selection={source:Source} & (
@@ -9,7 +10,7 @@ type Selection={source:Source} & (
   | {step:'ready';expires:number;href:string}
 );
 
-export function LocalRecovery(){
+export function LocalRecovery({dataAt}:{dataAt?:number}){
   const {t}=useLanguage();
   const title=useId(),details=useId();
   const [selection,setSelection]=useState<Selection>();
@@ -41,6 +42,9 @@ export function LocalRecovery(){
   return <section className="local-recovery" aria-labelledby={title}
     onKeyDown={e=>{if(selection && e.key==='Escape'){e.stopPropagation();cancel();}}}>
     <h4 id={title}><MonitorCheck size={18} aria-hidden="true"/>{t.recoveryTitle}</h4>
+    {dataAt!==undefined && Number.isFinite(dataAt) && dataAt>0 && dataAt<=8640000000000000 &&
+      <div className="recovery-latest">{t.recoveryLatest} · <time dateTime={new Date(dataAt).toISOString()}>
+        {formatSystemDateTime(new Date(dataAt).toISOString())} (UTC+7)</time></div>}
     <p>{t.recoveryHint}</p>
     <div className="recovery-sources">
       {(['disk','drive'] as const).map(source=>{
