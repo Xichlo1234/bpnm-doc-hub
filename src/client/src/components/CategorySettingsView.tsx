@@ -24,6 +24,7 @@ import {
 import { api } from '../services/api.ts';
 import { UserManagerView } from './UserManagerView.tsx';
 import { AuditLogView } from './AuditLogView.tsx';
+import { BackupPanel } from './BackupPanel.tsx';
 import { TrashView } from './TrashView.tsx';
 import { allowedSettingsTab, type SettingsSubTab } from '../services/router.ts';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -1573,9 +1574,11 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
         {/* TAB 6: System Alert Settings */}
         {activeTab === 'alert_settings' && (
-          <div style={{ maxWidth: 680 }}>
+          <div className="settings-alerts">
+            {isAdmin && <BackupPanel />}
             <div
               style={{
+                maxWidth: 740,
                 background: 'var(--bg-surface)',
                 borderRadius: 'var(--radius-lg)',
                 border: '1px solid var(--border-subtle)',

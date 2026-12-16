@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -58,4 +59,13 @@ describe('Backup and restore', () => {
     expect(restored.documents.find((d: any) => d.document_number === 'ĐẾN-2026-8888')?.title).toBe("Có dấu 'nháy' và tiếng Việt");
     fresh.close();
   });
+});
+
+describe('Authenticated recovery, synthetic data only',()=>{
+  it('rejects corruption even when SQL preflight passes, isolates the destination and enforces evidence gates',()=>{
+    const output=execFileSync(process.execPath,['--test','scripts/backup/checks.mjs'],{
+      encoding:'utf8',timeout:75000,env:{...process.env,NODE_OPTIONS:'',NODE_TEST_CONTEXT:undefined}
+    });
+    expect(output).toMatch(/pass [1-9]/);
+  },80000);
 });

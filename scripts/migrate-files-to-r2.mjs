@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Moves uploads stored base64-encoded in D1 (uploaded_files + file_chunks) into the R2 bucket.
 //
-//   node scripts/migrate-files-to-r2.mjs --remote                    # copy + verify only
-//   node scripts/migrate-files-to-r2.mjs --remote --delete-from-d1   # then drop verified D1 copies
+//   node scripts/migrate-files-to-r2.mjs --remote --tenant <tenant>  # approved PR09 destination only
+//   --delete-from-d1 is rejected for remote runs.
 //   (--local targets wrangler's local D1/R2 for a dry run)
 //
 // Each object is downloaded back from R2 and compared by SHA-256 before it counts as verified;
@@ -16,23 +16,27 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const DB_NAME = 'bpnm-doc-hub-db';
-const BUCKET = 'bpnm-doc-hub-files';
+import { cliTarget, destination, check } from './lib/tenant.mjs';
 const flags = process.argv.slice(2);
 const target = flags.includes('--local') ? '--local' : flags.includes('--remote') ? '--remote' : null;
 const deleteFromD1 = flags.includes('--delete-from-d1');
 
 if (!target) {
-  console.error('Usage: node scripts/migrate-files-to-r2.mjs <--remote|--local> [--delete-from-d1]');
+  console.error('Usage: node scripts/migrate-files-to-r2.mjs <--remote --tenant name|--local> [--delete-from-d1]');
   process.exit(1);
 }
+
+const source = cliTarget(flags);
+if (target==='--remote') check(process.env.PR09_TARGET_APPROVED==='yes' && !deleteFromD1, 'PR09_TARGET_REQUIRED');
+const selected = target==='--remote' ? destination(source.tenant,process.env.TARGET_WRANGLER_CONFIG) : source;
+const {database:DB_NAME,bucket:BUCKET}=selected;
 
 // wrangler 3's `r2 object put/get` percent-encodes keys (a file "Quyết định.pdf" would be stored as
 // "Quy%E1%BA%BFt%20..." and the Worker could not find it), so R2 commands use a pinned wrangler 4.
 const R2_WRANGLER = 'wrangler@4.150.0';
 
 function wrangler(args, { binary = false, cli = 'wrangler' } = {}) {
-  return execFileSync('npx', ['-y', cli, ...args], {
+  return execFileSync('npx', ['-y', cli, ...args, ...selected.flags], {
     encoding: binary ? 'buffer' : 'utf-8',
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 256 * 1024 * 1024,
@@ -69,7 +73,7 @@ const verified = [];
 const failed = [];
 
 for (const [i, row] of rows.entries()) {
-  const label = `[${i + 1}/${rows.length}] ${row.key}`;
+  const label = `[${i + 1}/${rows.length}]`;
   try {
     const data = readD1File(row);
     if (data.length === 0) throw new Error('no data in D1');
@@ -94,9 +98,9 @@ for (const [i, row] of rows.entries()) {
     }
     verified.push(row.key);
     console.log(`${label}  ✓ ${data.length} bytes`);
-  } catch (err) {
+  } catch {
     failed.push(row.key);
-    console.error(`${label}  ✗ ${err.message.split('\n')[0]}`);
+    console.error(`${label}  ✗ Verification failed`);
   }
 }
 

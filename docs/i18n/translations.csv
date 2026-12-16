@@ -940,6 +940,40 @@ srvPasswordTooShort,Mật khẩu phải có ít nhất {min} ký tự.,The passw
 srvPasswordNeedsLettersAndDigits,Mật khẩu phải chứa cả chữ và số.,The password must contain both letters and digits.,ពាក្យសម្ងាត់ត្រូវមានទាំងអក្សរ និងលេខ។
 srvRevisionConflict,Hồ sơ đã được người khác cập nhật trong lúc bạn chỉnh sửa. Vui lòng mở lại để xem bản mới nhất rồi sửa lại.,"Someone else updated this record while you were editing. Please reopen it to see the latest version, then edit again.",មាននរណាម្នាក់បានធ្វើបច្ចុប្បន្នភាពឯកសារនេះ ពេលអ្នកកំពុងកែសម្រួល។ សូមបើកម្តងទៀតដើម្បីមើលកំណែចុងក្រោយ ហើយកែសម្រួលម្តងទៀត។
 srvValidationFailed,Dữ liệu không hợp lệ ở các trường: {fields},Invalid data in fields: {fields},ទិន្នន័យមិនត្រឹមត្រូវនៅក្នុងវាល: {fields}
+backupTitle,Sao lưu & khôi phục,Backup & recovery,ការបម្រុងទុក និងការស្ដារឡើងវិញ
+backupReconNote,"Đối soát chỉ kiểm tra kho hiện tại. Liên kết Drive chỉ lưu địa chỉ, chưa sao chép tệp.",Reconciliation checks live storage only. Drive links save the URL only.,ការផ្ទៀងផ្ទាត់ពិនិត្យតែឃ្លាំងបច្ចុប្បន្ន។ តំណ Drive រក្សាទុកតែអាសយដ្ឋាន។
+reconPending,Tệp chờ dọn {count},Pending cleanup {count},ឯកសាររង់ចាំសម្អាត {count}
+backupUntil,Có thể khôi phục đến,Recoverable through,អាចស្ដារដល់
+backupNone,Chưa có bản được kiểm chứng phục hồi,No recovery-tested backup yet,មិនទាន់មានច្បាប់ចម្លងដែលបានសាកល្បងស្ដារ
+backupUnconfigured,Chưa cấu hình,Not configured,មិនទាន់កំណត់
+backupEmpty,Chưa có dữ liệu,No data yet,មិនទាន់មានទិន្នន័យ
+backupFailed,Không đọc được trạng thái,Status unavailable,មិនអាចអានស្ថានភាពបាន
+backupLastRun,Lần chạy gần nhất,Latest run,ការដំណើរការចុងក្រោយ
+backupVerified,Đã xác minh,Verified,បានផ្ទៀងផ្ទាត់
+backupRestored,Đã phục hồi thử,Recovery tested,បានសាកល្បងស្ដារ
+backupCreated,Đã tạo,Created,បានបង្កើត
+backupStarted,Đang tạo,In progress,កំពុងបង្កើត
+backupExcluded,Đã loại,Excluded,បានដកចេញ
+backupEvidence,Bằng chứng 6 vòng,Six review stages,ភស្តុតាងពិនិត្យ ៦ ជុំ
+backupHistory,Lịch sử từng bản,Backup history,ប្រវត្តិច្បាប់ចម្លង
+backupMetrics,{records} hồ sơ · {files} tệp · {size},{records} records · {files} files · {size},{records} សំណុំរឿង · {files} ឯកសារ · {size}
+backupLocal,Cục bộ · dữ liệu giả,Local · synthetic data,មូលដ្ឋាន · ទិន្នន័យសាកល្បង
+backupProtected,Đích phục hồi riêng,Isolated recovery environment,បរិស្ថានស្ដារដាច់ដោយឡែក
+backupTime,Thời gian phục hồi {seconds} giây,Recovery time {seconds} seconds,រយៈពេលស្ដារ {seconds} វិនាទី
+backupApproval,Nghiệm thu độc lập,Independent acceptance,ការអនុម័តឯករាជ្យ
+backupApproved,Đã phê duyệt quy trình,Process approved,បានអនុម័តដំណើរការ
+backupWaiting,Chờ duyệt,Pending approval,រង់ចាំការអនុម័ត
+backupUnknown,Chưa kiểm chứng,Unverified,មិនទាន់ផ្ទៀងផ្ទាត់
+backupPass,Đạt,Passed,ជាប់
+backupFail,Không đạt,Failed,មិនជាប់
+backupDue,Hạn diễn tập độc lập,Independent drill due,កាលកំណត់សាកល្បងឯករាជ្យ
+backupSchedule,Chưa ghi nhận lần chạy đúng hạn,Scheduled run missing,ខកខានកាលវិភាគ
+backupOld,Không có bản đã thử trong {hours} giờ qua,No recovery-tested copy in {hours} hours,គ្មានច្បាប់ចម្លងបានសាកល្បងក្នុង {hours} ម៉ោង
+backupDrill,Thiếu hoặc quá hạn diễn tập độc lập,Independent drill missing or overdue,មិនទាន់សាកល្បងឯករាជ្យ ឬហួសកំណត់
+backupIssue,Bản mới nhất gặp lỗi,Latest backup failed,ច្បាប់ចម្លងថ្មីបំផុតមានបញ្ហា
+backupScope,Kết quả diễn tập không cấp quyền chuyển hệ thống. Drive chỉ lưu liên kết.,A drill does not authorize cutover. Only Drive links are saved.,ការសាកល្បងមិនផ្តល់សិទ្ធិប្តូរប្រព័ន្ធទេ។ រក្សាទុកតែតំណ Drive។
+backupRound,Vòng {number},Stage {number},ជុំទី {number}
+backupRetry,Đọc lại trạng thái,Refresh status,អានស្ថានភាពម្តងទៀត
 seed:Công văn,Công văn,Official Letter (Công văn),លិខិតផ្លូវការ
 seed:Văn bản hành chính giao dịch chính thức,Văn bản hành chính giao dịch chính thức,Official administrative correspondence,លិខិតរដ្ឋបាលផ្លូវការ
 seed:Quyết định,Quyết định,Decision (Quyết định),សេចក្តីសម្រេច

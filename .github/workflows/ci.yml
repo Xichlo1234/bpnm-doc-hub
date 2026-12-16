@@ -38,6 +38,12 @@ jobs:
       - name: Tests
         run: npm test
 
+      # Synthetic only. Operations approval requires separate, independently signed evidence.
+      - name: Recover from complete loss of fake D1 and R2
+        run: |
+          npm run backup:drill -- --tenant document-manage --local
+          npm run backup:drill -- --tenant bpnm --local
+
       - name: Build client
         run: npx vite build
 

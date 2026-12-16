@@ -92,7 +92,17 @@ Theo [runbook triển khai](docs/ops/DEPLOY_RUNBOOK.md) để xác nhận đích
 
 **Staging:** [Worker công khai](https://bpnm-doc-hub-staging.viettungcao2.workers.dev/) cần cấu hình Wrangler riêng đã xác minh.
 Xem [cổng triển khai staging](docs/ops/DEPLOY_RUNBOOK.md#staging) trước khi dùng endpoint để kiểm thử.
-Các script npm remote hiện gọi tên D1 Production cố định và không chuyển tiếp cấu hình hoặc môi trường Wrangler.
+
+### Sao lưu và khôi phục
+
+Xem [hướng dẫn vận hành riêng cho SGII và BPNM](docs/ops/BACKUP_RESTORE.md). Mọi lệnh từ xa cần chọn `--tenant document-manage` hoặc `--tenant bpnm`. PR09 yêu cầu đích riêng. Lịch mặc định tắt.
+
+Với Node 24, Chrome và `npm ci`, hai lệnh sau chỉ tạo dữ liệu giả trong thư mục tạm. Biên bản cục bộ không cấp quyền vận hành.
+
+```bash
+npm run backup:drill -- --tenant document-manage --local
+npm run backup:drill -- --tenant bpnm --local
+```
 
 **Tại máy local:** `npm run dev` chạy migration SQLite tự động với `data/app.db`.
 Dùng `npm run dev:demo` với thư mục dữ liệu local mới để thử bằng dữ liệu giả.
@@ -119,7 +129,7 @@ document-manager/
 │       │   └── styles/            # Hệ thống CSS Design Tokens (Light/Dark)
 │       └── public/samples/        # 3 file mẫu PPTX về THADS
 ├── migrations/                    # Migration D1/SQLite (triển khai remote theo runbook)
-├── scripts/db-migrate.mjs         # Sao lưu + kiểm tra + áp migration
+├── scripts/db-migrate.mjs         # Migration đích PR09 có phê duyệt
 ├── wrangler.jsonc                 # Cấu hình Cloudflare Worker, D1, R2, Assets
 ├── package.json
 └── tsconfig.json

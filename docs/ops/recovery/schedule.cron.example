@@ -1,0 +1,11 @@
+# Disabled. One separately approved runner and environment per tenant.
+# Scheduler clock UTC. 19:00 UTC = 02:00 Asia/Ho_Chi_Minh the following day.
+# Set TENANT and CONFIG from the reviewed runner profile. Keep scheduler output private.
+# 0 19 * * * cd /opt/reviewed-checkout && node scripts/backup/cli.mjs cycle --tenant "$TENANT" --remote --config "$CONFIG"
+# On another supervisor, report any missing signal, nonzero exit or timeout.
+# 10 * * * * cd /opt/reviewed-checkout && node scripts/backup/cli.mjs monitor --tenant "$TENANT" --remote --config "$CONFIG"
+# Run independently with only the scoped status token after each event and periodically.
+# 15 * * * * cd /opt/reviewed-checkout && node scripts/backup/cli.mjs publish --tenant "$TENANT" --remote --config "$CONFIG"
+# Synthetic weekly fault exercise on disposable machines without service credentials.
+# 5 21 * * 6 cd /opt/reviewed-checkout && npm run backup:drill -- --tenant document-manage --local
+# 5 22 * * 6 cd /opt/reviewed-checkout && npm run backup:drill -- --tenant bpnm --local

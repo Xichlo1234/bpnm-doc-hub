@@ -1,7 +1,7 @@
 // Browser regression suite on an ephemeral, loopback-only server with synthetic fixtures.
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -52,6 +52,7 @@ try {
           for(const zoom of width>=1024?[1,1.25,1.5]:[1]){
             // Desktop page zoom changes the CSS viewport and device pixel ratio.
             const viewport={width:Math.floor(width/zoom),height:Math.floor(height/zoom)};
+            await page.setViewportSize(viewport);
             await device.send('Emulation.setDeviceMetricsOverride',{...viewport,deviceScaleFactor:zoom,mobile:false});
             await page.mouse.move(0,0);
             await buttons.evaluateAll(async list=>{
@@ -78,6 +79,7 @@ try {
                 assert.equal(new URL(page.url()).pathname,'/settings/'+tab);
                 assert.equal(await page.locator('.settings-content').getAttribute('data-section'),tab);
                 assert.ok(await page.locator('.settings-content > *').count());
+                if(tab==='alert_settings') assert.equal(await page.locator('.backup-panel').count(),role==='admin'?1:0);
                 if(tab==='alert_settings' && role==='admin'){
                   const save=page.locator('.settings-content form button[type=submit]');
                   await save.scrollIntoViewIfNeeded();
@@ -88,13 +90,34 @@ try {
             }
             if(zoom===1 && lang==='vi' && (role==='admin' && theme==='light'||role==='user'&&theme==='dark'&&width===390)){
               await page.locator('.settings-workspace').evaluateAll(all=>all[0]?.scrollTo(0,0));
-              await page.screenshot({path:join(out,stamp+'.png')});
+              const png=await page.screenshot({path:join(out,stamp+'.png')});
+              assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width,height],stamp);
             }
           }
         }
       }
     }
     if(!before){
+      if(role==='admin' && process.env.SYNTHETIC_BACKUP_STATUS){
+        const raw=readFileSync(process.env.SYNTHETIC_BACKUP_STATUS,'utf8');
+        const {readBackupStatus}=await server.ssrLoadModule('/@fs/'+process.cwd().replaceAll('\\','/')+'/src/server/utils/backupStatus.ts');
+        const state=await readBackupStatus({ANDROID_TENANT:'document-manage',BACKUP_STATUS:{get:async()=>raw}});
+        assert.ok(state.copies.every(c=>c.environment==='local'));
+        await page.route('**/api/admin/backup-status',r=>r.fulfill({json:state}));
+        await page.locator('.kt-account').click();
+        await page.locator('.user-menu-language select').selectOption('vi');
+        await page.keyboard.press('Escape');
+        for(const [width,height] of [[1280,900],[390,1100]]){
+          await page.setViewportSize({width,height});
+          await device.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+          await buttons.nth(5).click();
+          await page.locator('.backup-point code').waitFor();
+          assert.equal(await page.locator('.backup-point code').textContent(),state.copies[0].id);
+          await page.locator('.backup-panel details').first().locator('summary').click();
+          await page.locator('.backup-panel').screenshot({path:join(out,'status-'+width+'.png')});
+          await buttons.first().click();
+        }
+      }
       await buttons.first().focus();
       await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');

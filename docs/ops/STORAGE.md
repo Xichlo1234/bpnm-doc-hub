@@ -60,3 +60,5 @@ Chỉ là **liên kết**: hệ thống lưu đường dẫn chia sẻ, không s
 
 `GET /api/admin/storage-check` (admin, chỉ đọc): liệt kê tệp được tham chiếu nhưng không còn trên
 R2/D1 cũ (`missing`) và tệp trên R2 không thuộc hồ sơ nào quá 24 giờ (`orphans`). Không tự xoá.
+
+Theo dõi cả `cleanup.pending` khi đối soát. Đối soát kho hiện hành không xác nhận khả năng khôi phục. Xem [sao lưu D1, R2 và kiểm chứng trên đích riêng](BACKUP_RESTORE.md) và trạng thái chỉ đọc tại `/settings/alert_settings` dành cho quản trị viên.

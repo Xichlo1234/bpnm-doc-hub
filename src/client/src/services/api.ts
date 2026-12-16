@@ -871,7 +871,13 @@ export const api = {
     if (!res.ok) throw new Error(trServerError((await res.json().catch(() => ({}))) as any, tr('srvInternalError')));
   },
 
-  async storageCheck(): Promise<{ ok: boolean; missing: string[]; orphans: Array<{ key: string; size: number }>; stored_objects: number; referenced_files: number }> {
+  async backupStatus(): Promise<import('../../../server/utils/backupStatus.ts').BackupStatus> {
+    const res = await customFetch(API_BASE + '/admin/backup-status', {cache:'no-store'});
+    if (!res.ok) throw new Error('BACKUP_STATUS_UNAVAILABLE');
+    return res.json();
+  },
+
+  async storageCheck(): Promise<{ cleanup: {pending: number}; ok: boolean; missing: string[]; orphans: Array<{ key: string; size: number }>; stored_objects: number; referenced_files: number }> {
     const res = await customFetch(`${API_BASE}/admin/storage-check`);
     if (!res.ok) throw new Error(trServerError((await res.json().catch(() => ({}))) as any, tr('reconFailed')));
     return res.json();
