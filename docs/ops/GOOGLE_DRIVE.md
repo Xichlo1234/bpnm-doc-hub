@@ -1,10 +1,10 @@
 # Hẹn giờ sao lưu từ ứng dụng lên Google Drive
 
-Dành cho quản trị viên **SGII Doc Hub**. Sau lần kết nối đầu tiên, vào **Quản trị → Tham số cảnh báo & hệ thống → Sao lưu tự động lên Google Drive** ở `/settings/alert_settings` để thay link và lịch. Máy của bạn có thể tắt.
+Dành cho quản trị viên **SGII Doc Hub và BPNM Doc Hub**. Sau lần kết nối đầu tiên, vào **Quản trị → Tham số cảnh báo & hệ thống → Sao lưu tự động lên Google Drive** ở `/settings/alert_settings` để thay link và lịch. Máy của bạn có thể tắt.
 
 Google Apps Script của bạn gọi ứng dụng mỗi 5 phút và tải các phần đã mã hóa lên Drive bằng tài khoản đã cấp quyền. Lịch do ứng dụng quyết định theo giờ Việt Nam. Không cần máy chủ riêng, Cloudflare Cron, Workflows, R2 dự phòng, token xuất D1, khóa S3 hay một ứng dụng Google công khai. Ứng dụng đang chạy trên Cloudflare vẫn phải truy cập được dữ liệu và tệp gốc qua các binding hiện có. Khi ứng dụng hoặc nguồn không hoạt động, Google không thể lấy dữ liệu mới.
 
-**Tình trạng bàn giao** · Mã và kiểm thử cục bộ với Google Drive mô phỏng. Tích hợp Google thật, quyền của tài khoản, hạn mức, phiên bản triển khai, thử phục hồi độc lập và dữ liệu thật đều **CHƯA KIỂM CHỨNG**. Mặc định tắt. Các bước tác động dịch vụ bên ngoài chỉ dành cho quản trị viên sau khi được phê duyệt. Hãy thử staging bằng dữ liệu giả và Quy trình sáu vòng trước khi vận hành với dữ liệu thật. Không tạo đường dẫn công khai đến dữ liệu.
+**Tình trạng bàn giao** · Mã và kiểm thử cục bộ với Google Drive mô phỏng. Tích hợp Google thật, quyền của tài khoản, hạn mức, phiên bản triển khai, thử phục hồi độc lập và dữ liệu thật đều **CHƯA KIỂM CHỨNG**. Lịch dữ liệu mặc định tắt. Khi thư mục và trigger đã hoạt động, ứng dụng mặc định lưu mã nguồn một lần cho phiên bản đang chạy, kể cả khi tắt lịch dữ liệu. Các bước tác động dịch vụ bên ngoài chỉ dành cho quản trị viên sau khi được phê duyệt. Hãy thử staging bằng dữ liệu giả và Quy trình sáu vòng trước khi vận hành với dữ liệu thật. Không tạo đường dẫn công khai đến dữ liệu.
 
 ## 1. Người quản trị ứng dụng chuẩn bị một lần
 
@@ -43,9 +43,9 @@ Lệnh tạo thư mục mới `document-manage-drive-keys` và ba tệp hex 64 k
 
 ## 3. Chọn lịch ngay trong ứng dụng
 
-1. Với dữ liệu được phép thử, bấm **Yêu cầu sao lưu ngay**. Chờ lượt kiểm tra kế tiếp, hoặc chạy `sgiiDriveTick` để nhận ngay. Yêu cầu chỉ xếp hàng, không buộc trình duyệt mở. Không bấm lặp.
-2. Đối chiếu **Lần chép lên Drive gần nhất** và mã bản với thư mục mới `document-manage-<UUID>`. Có các phần `000000.sgb`, `000001.sgb`… và `manifest.sgb` ghi cuối. Giữ nguyên tên và nội dung. Không ghép hai lần chạy, không coi thư mục thiếu manifest là bản hoàn chỉnh.
-3. Sau khi thử phục hồi đạt và lịch được cho phép, chọn một tần suất, đánh dấu **Bật lịch sao lưu** và bấm **Lưu lịch**. Tùy chỉnh ngay tại đây về sau. Không phải tạo lại trigger.
+1. Với dữ liệu được phép thử, bấm **Sao lưu dữ liệu ngay**. Chờ lượt kiểm tra kế tiếp, hoặc chạy `sgiiDriveTick` để nhận ngay. Yêu cầu chỉ xếp hàng, không buộc trình duyệt mở. Không bấm lặp.
+2. Đối chiếu **Lần sao lưu dữ liệu gần nhất** và mã bản với thư mục mới `document-manage-<UUID>`. Có các phần `000000.sgb`, `000001.sgb`… và `manifest.sgb` ghi cuối. Giữ nguyên tên và nội dung. Không ghép hai lần chạy, không coi thư mục thiếu manifest là bản hoàn chỉnh.
+3. Sau khi thử phục hồi đạt và lịch được cho phép, chọn một tần suất, đánh dấu **Bật lịch sao lưu dữ liệu** và bấm **Lưu lịch**. Tùy chỉnh ngay tại đây về sau. Không phải tạo lại trigger.
 
 | Tần suất | Ví dụ thiết lập | Khi đến hạn |
 |---|---|---|
@@ -56,7 +56,7 @@ Lệnh tạo thư mục mới `document-manage-drive-keys` và ba tệp hex 64 k
 Google kiểm tra theo chu kỳ 5 phút, có thể trễ do [lịch của Apps Script](https://developers.google.com/apps-script/guides/triggers/installable) hoặc hạn mức. Nếu bỏ lỡ nhiều kỳ, hệ thống ưu tiên kỳ đến hạn gần nhất sau khi lưu. Lịch hằng giờ có thể tạo đến 24 bản đầy đủ mỗi ngày. Kiểm tra chi phí trước khi dùng. Một yêu cầu thủ công có thể hoàn thành thay kỳ đã đến hạn.
 
 4. Sau kỳ đầu, kiểm tra **Executions / Lượt thực thi**, tín hiệu của script, thư mục Drive và ID trong ứng dụng. Biên nhận chỉ xác nhận bản mã đã được đọc lại từ Drive. Khối “Có thể khôi phục đến” dựa trên bằng chứng phục hồi độc lập. Sao chép thành công không tự nâng trạng thái này hoặc cấp quyền chuyển hệ thống.
-5. Để tắt, bỏ dấu **Bật lịch sao lưu** rồi **Lưu lịch**. Khi ứng dụng cảnh báo, xem lại vì thay đổi có thể hủy công việc đang chờ hoặc đang chạy. Chạy `removeDriveSchedule` nếu muốn gỡ cả trigger Google. Nếu dừng hẳn, thu hồi quyền theo chính sách, giữ khóa lưu ký và mọi bản cũ. Công cụ không tự xóa bản cũ. Rà soát dung lượng và duy trì ít nhất 30 bản đã thử phục hồi theo chính sách của đơn vị.
+5. Để tắt cả hai, bỏ dấu **Bật lịch sao lưu dữ liệu** và **Tự động lưu mã nguồn khi có phiên bản mới** rồi **Lưu lịch**. Khi ứng dụng cảnh báo, xem lại vì thay đổi có thể hủy công việc đang chờ hoặc đang chạy. Chạy `removeDriveSchedule` nếu muốn gỡ cả trigger Google. Nếu dừng hẳn, thu hồi quyền theo chính sách, giữ khóa lưu ký và mọi bản cũ. Công cụ không tự xóa bản cũ. Rà soát dung lượng và duy trì ít nhất 30 bản đã thử phục hồi theo chính sách của đơn vị.
 
 ## 4. Xác minh và phục hồi ngoại tuyến
 
@@ -83,8 +83,36 @@ Chỉ sau khi đối chiếu độc lập, đăng nhập đúng vai trò, mở h
 | `DRIVE_ACCESS`, `DRIVE_WRITE` | Kiểm tra link thư mục, quyền ghi, dung lượng, chủ trigger, quyền chia sẻ và nhật ký thực thi của Google. |
 | `AGENT_HTTP_422`, `SOURCE_CHANGED` hoặc `FILE_MISSING` | Đọc mã lỗi trong ứng dụng, đối soát kho hiện hành, chọn giờ ít thay đổi và tạo lượt mới sau khi xử lý. |
 | `DRIVE_READBACK`, `AGENT_INTERRUPTED` | Giữ nguyên bản tốt trước, cô lập bản dở, thử lại với mã mới. |
-| Quá 20 phút chưa có tín hiệu | Kiểm tra Triggers, Executions, hạn mức và ứng dụng. Thiết lập cảnh báo riêng khi lịch không hoạt động. |
+| Quá 20 phút chưa có tín hiệu | Kiểm tra Triggers, Executions, hạn mức và ứng dụng. Xem chuông thông báo quản trị và nhật ký Google. |
 
 Ứng dụng chia dữ liệu thành nhiều phần. Script tự nhường sau khoảng 4 phút và tiếp tục ở lượt kế tiếp. Giới hạn Google hiện có [6 phút mỗi lần chạy, tổng thời lượng trigger và hạn mức URL Fetch tùy tài khoản](https://developers.google.com/apps-script/guides/services/quotas). Giới hạn bảo vệ của phiên bản này gồm 256 MiB tổng SQL và tệp mỗi bản, 5 MiB mỗi tệp ứng dụng, 8 MiB mỗi đoạn SQL và thời hạn 4 giờ mỗi job. Dữ liệu lớn, giới hạn của máy chủ hoặc thay đổi đồng thời có thể làm lượt thử không hoàn tất. Không có giao dịch nguyên tử xuyên DB và kho tệp. Không bỏ qua kiểm tra khi gặp lỗi.
 
 Đường sao lưu này dùng HTTPS qua API của ứng dụng. Apps Script không nhận tài khoản ứng dụng, quyền đọc trực tiếp database, khóa ký manifest hoặc khóa giải mã. Ứng dụng ghi lịch và tiến độ vào khóa riêng trong bảng `meta` hiện có. Không thay đổi schema, không xóa tệp Drive, không tự ghi đè dữ liệu nguồn. Các URL Drive của từng hồ sơ vẫn là liên kết ngoài. Tệp ngoài không tự được tải vào bản sao.
+
+## 6. Mã nguồn theo phiên bản và cảnh báo
+
+- Mỗi lần phát hành, Vite dùng Git đóng gói đúng commit đang build thành ZIP tối đa 16 MiB. Gói gồm mã ứng dụng, công cụ, giao diện, kiểm thử, tập tin build, Android, migration và tài liệu vận hành. Không lấy thư mục dữ liệu, lịch sử Git, tệp người dùng, khóa của dịch vụ hoặc thay đổi chưa commit. Kiểm tra nội dung commit trước khi phát hành. Bộ lọc tên tệp không phát hiện được bí mật viết trực tiếp trong mã.
+- Build bằng checkout Git sạch. Mỗi bản build sử dụng khóa vận chuyển riêng. Không xuất bản `dist/drive-release.json` hoặc gói Worker. Các tệp tĩnh chứa phần đã mã hóa. `GET /api/source-version` chỉ trả về tenant, Git SHA và SHA-256 của ZIP thuộc kho công khai. Máy chủ mã hóa từng phần lại bằng khóa của đơn vị và ký manifest riêng như với dữ liệu.
+- Trong **Quản trị → Sao lưu tự động lên Google Drive**, mục **Tự động lưu mã nguồn khi có phiên bản mới** độc lập với lịch dữ liệu. Mặc định bật khi thư mục được kết nối. Lần kiểm tra đầu tiên lưu phiên bản đang chạy. Các lượt sau bỏ qua phiên bản đã ghi nhận tại cùng thư mục. Build lại cùng commit không tạo bản mới. Có lưu biên nhận cho 32 phiên bản gần nhất để xử lý quay lại bản cũ. Khi đổi nơi lưu hoặc quay lại bản quá cũ, có thể có một bản đầu tiên tại đích. Đổi khóa không thay thế bản cũ. Giữ khóa tương ứng từng bản.
+- Khi trùng thời điểm, hệ thống phục vụ yêu cầu dữ liệu đến hạn trước rồi nhận mã nguồn ở lượt kế tiếp. Mỗi lượt chỉ thấy phiên bản đang chạy. Hai lần phát hành liên tiếp trước khi Google nhận bản trước có thể bỏ lỡ phiên bản trung gian. Trước khi nâng cấp tiếp, kiểm tra mã phiên bản và nhãn **Đã lưu trên Drive**. Nếu cùng phiên bản gặp lỗi, tự thử lại sau một giờ hoặc dùng **Lưu phiên bản này**. Khi ứng dụng nhận bản mới, có thể thử ngay.
+- Thư mục mã nguồn mang tên `document-manage-5c0de…` hoặc `bpnm-5c0de…`. Ba ký tự hexa sau `5c0de` cho biết số phần ngoài manifest. Xác nhận qua mã và thời gian ở **Bản sao mã nguồn**. Đây là chứng từ đọc lại lúc ghi. Nếu người dùng xóa tệp trên Drive sau đó, ứng dụng không tự phát hiện hoặc tạo lại bản đã mất.
+- Dùng hai lệnh mục 4 với thư mục mã nguồn. Kiểm tra đúng `kind=source`, tenant, commit và SHA-256. Kết quả là `source-<commit>.zip` và `verified.json` trong thư mục mới. Không tự giải nén, chạy mã, khôi phục dữ liệu hoặc triển khai. So SHA-256 với bản đã duyệt, giải nén trong khu vực thử. Để build lại, dùng checkout sạch của commit gốc hoặc khởi tạo Git riêng ở bản giải nén sau khi xét duyệt và commit lại. Trường hợp sau sẽ có SHA mới.
+- Giữ trigger hiện tại. Script cũ vẫn nhận bản mã nguồn và các cải tiến phía server. Để giảm lượt gọi, thay nội dung `Code.gs` của từng dự án bằng [bản mới](../../scripts/google-drive/Code.gs), lưu và giữ nguyên hai Script Properties. Thực hiện khi không có lượt đang chạy. Không cần triển khai Web App hay tạo trigger thứ hai. Chạy `sgiiDriveTick` một lần để kiểm tra nếu đã được phép. Phiên bản mới nhận phần tiếp theo cùng lúc gửi xác nhận đã đọc lại. Kích thước trang mới chỉ áp dụng cho lượt mới. Vẫn kiểm tra hai lượt dữ liệu và kho tệp, giữ thứ tự và đọc lại từ Drive.
+- Chuông quản trị và trang cấu hình báo lỗi truy cập, ghi, đọc lại, thiếu cấu hình, mất tín hiệu hoặc không tiến triển quá 20 phút. Cảnh báo hiển thị theo trạng thái trong ứng dụng, không gửi email riêng. Xem **Executions** của Google và kiểm tra quyền ghi, dung lượng, tài khoản và trigger. Với `SOURCE_ASSET` hoặc `SOURCE_HASH`, kiểm tra build đúng commit và binding ASSETS. Giữ nguyên bản tốt trước và điều tra trước khi thử lại. Không gửi khóa cho người hỗ trợ.
+
+## 7. Bản sao độc lập trên Windows
+
+Dùng [Google Drive cho máy tính](https://support.google.com/drive/answer/10838124?hl=vi), đăng nhập tài khoản được cấp quyền. Không đưa `D:\SaoLuuDocHub` vào danh sách thư mục đồng bộ. Chọn thư mục cục bộ được bảo vệ bằng quyền Windows và mã hóa ổ đĩa nếu có. ZIP chứa mã nguồn công khai ở dạng đọc được. Bản `.sgb` giữ nguyên mã hóa của đơn vị.
+
+Từ kho chính đã kiểm tra, dùng PowerShell của người sử dụng với Git và Node 24. Thay hai đường dẫn Drive theo File Explorer nếu khác. Không cần nhập mật khẩu hay khóa.
+
+```powershell
+.\scripts\google-drive\Install-Windows.ps1 -Root 'D:\SaoLuuDocHub' -SgiiDrive 'G:\My Drive\BACKUP SGII DOC HUB' -BpnmDrive 'G:\My Drive\BACKUP BPNM DOC HUB'
+node "$env:LOCALAPPDATA\DocHubSource\windows.mjs"
+```
+
+- Tác vụ **DocHub-Source-Releases** dùng quyền thường của tài khoản đang đăng nhập. Kiểm tra khi đăng nhập và 18 giờ mỗi ngày theo giờ máy. Nếu Windows không cấp quyền tạo tác vụ, trình cài dùng shortcut Startup chỉ chạy lúc đăng nhập. Chạy lệnh thứ hai ngay sau mỗi lần phát hành để nhận ngay. Nếu máy tắt hoặc ngoại tuyến, kiểm tra bù khi đăng nhập có kết nối.
+- Mỗi lần kiểm tra, máy đối chiếu phiên bản thực tế của từng website. Khi thiếu commit, công cụ lấy đúng SHA từ GitHub công khai, không thay nhánh hay tệp đang sửa. Chỉ ghi ZIP khớp SHA-256 vào `D:\SaoLuuDocHub\SGII\<commit>` hoặc `D:\SaoLuuDocHub\BPNM\<commit>` với `SHA256.txt`. Khi ZIP đã có chỉ kiểm tra. Bản hỏng sẽ báo lỗi và được giữ nguyên.
+- Khi Drive hiện trong File Explorer, công cụ nhận thêm các thư mục mã nguồn đã đồng bộ đủ phần, kể cả phiên bản cũ, vào cùng thư mục đơn vị. Đọc lại từng tệp từ ổ D và so SHA-256 trước khi hoàn tất. Không quét nội dung hồ sơ, không chép bản dữ liệu định kỳ, không xóa bản cũ theo Drive. Xác minh chữ ký và giải mã riêng theo mục 4. Nếu thư mục Drive chưa có, bản ZIP vẫn hoạt động độc lập.
+- Xem `%LOCALAPPDATA%\DocHubSource\status.json`. Kiểm tra `state` là `saved` hoặc `unchanged`, `connected` và `incomplete`. Khi đổi ký tự ổ đĩa hay thư mục đã chọn, sửa `settings.json` ở cùng nơi và chạy lại. Nếu thấy `RELEASE_HASH`, kiểm tra Git, SHA đã duyệt và công cụ đóng gói. Không bỏ qua đối chiếu. Thư mục `.partial-…` là lần ghi chưa hoàn thành.
+- Muốn ngừng kiểm tra, tắt tác vụ trong Task Scheduler hoặc bỏ shortcut cùng tên trong Startup. Khi nâng cấp trình nhận, kiểm tra tệp mới trước khi thay hai tệp mjs trong thư mục công cụ của người dùng. Không xóa kho bản sao. Trình cài từ chối ghi đè cài đặt đã có.

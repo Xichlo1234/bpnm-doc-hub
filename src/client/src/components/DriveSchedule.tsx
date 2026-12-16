@@ -7,8 +7,8 @@ import { formatSystemDateTime } from '../utils/dateTime.ts';
 import { formatFileSize } from '../utils/fileSize.ts';
 
 const date=(t?:number)=>t?formatSystemDateTime(new Date(t).toISOString()):'—';
-const plan=({folderUrl,frequency,weekday,time,revision,enabled}:DriveView):DrivePreferences=>
-  ({folderUrl,frequency,weekday,time,revision,enabled});
+const plan=({folderUrl,frequency,weekday,time,revision,enabled,includeSource}:DriveView):DrivePreferences=>
+  ({folderUrl,frequency,weekday,time,revision,enabled,includeSource});
 
 export function DriveSchedule(){
   const {t,tf,language}=useLanguage();
@@ -24,33 +24,37 @@ export function DriveSchedule(){
     setError('');setNotice('');
   };
   useEffect(()=>{
-    if(busy || dirty)return;
+    if(busy)return;
     let active=true;
     async function read(){
       try{
         const data=await api.driveSchedule();
-        if(active){setSaved(data);setForm(plan(data));setError('');}
+        if(active){
+          setSaved(data);
+          if(!dirty){setForm(plan(data));setError('');}
+        }
       }catch{if(active)setError(t.backupFailed);}
     }
     void read();
-    const timer=setInterval(read,30000);
+    const timer=setInterval(read,saved?.running?10000:30000);
     return ()=>{active=false;clearInterval(timer);};
-  },[busy,dirty,refresh,language]);
-  async function submit(action:'save'|'queue'){
+  },[busy,dirty,refresh,language,!!saved?.running]);
+  const pending=saved?.running?.id || (saved?.manual?'queue':saved?.sourcePending?'source':undefined);
+  async function submit(action:'save'|'queue'|'source'){
     if(!form || busy)return;
-    if(action==='save' && (saved?.running || saved?.manual) && !window.confirm(t.driveCancelPending))return;
+    if(action==='save' && pending && !window.confirm(t.driveCancelPending))return;
     setBusy(true);setError('');setNotice('');
     try{
-      const result=await api.driveSchedule(action==='save'?{action,plan:form}:{action,revision:form.revision});
-      setSaved(result);setForm(plan(result));setNotice(action==='queue'?t.driveQueued:t.driveSaved);
+      const result=await api.driveSchedule(action==='save'?{action,plan:form,cancel:pending}:{action,revision:form.revision});
+      setSaved(result);setForm(plan(result));setNotice(action==='save'?t.driveSaved:'');
     }catch(e){
       const code=e instanceof Error?e.message:'';
-      setError(code==='BAD_FOLDER'?t.driveInvalid:code==='PLAN_CONFLICT'?t.driveConflict:
+      setError(code==='JOB_BUSY'?t.driveBusy:code==='BAD_FOLDER'?t.driveInvalid:code==='PLAN_CONFLICT'?t.driveConflict:
         code==='NOT_CONFIGURED'?t.driveSetup:t.driveScheduleFailed);
     }finally{setBusy(false);}
   }
-  const stale=!!(saved?.configured && saved.folderUrl &&
-    Date.now()-(saved.heartbeat??saved.changed)>20*60000);
+  const source=saved?.lastSource && saved.folderUrl.endsWith('/'+saved.lastSource.folderId)?saved.lastSource:undefined;
+  const sourceCurrent=!!source && source.revision===saved?.sourceVersion;
   const last=saved?.last && saved.folderUrl.endsWith('/'+saved.last.folderId)?saved.last:undefined;
   const weekdays=Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(language,{weekday:'long',timeZone:'UTC'})
     .format(new Date(Date.UTC(2024,0,7+i))));
@@ -100,30 +104,57 @@ export function DriveSchedule(){
             onChange={e=>change({enabled:e.target.checked})}/>
           {t.driveEnable}
         </label>
+        <div className="drive-source">
+          <label className="drive-enable">
+            <input type="checkbox" checked={form.includeSource!==false}
+              onChange={e=>change({includeSource:e.target.checked})}/>
+            {t.driveSourceEnable}
+          </label>
+          <small>{t.driveSourceNote}</small>
+          {saved.sourceVersion && <div className="backup-meta">
+            <span>{t.driveVersion}</span><code title={saved.sourceVersion}>{saved.sourceVersion.slice(0,10)}</code>
+            {sourceCurrent && <strong>{t.driveSourceSaved}</strong>}
+          </div>}
+        </div>
         <div className="backup-meta">
           <button type="button" className="kt-btn kt-btn--primary" disabled={!dirty || !form.time || (form.enabled && !form.folderUrl.trim())}
             onClick={()=>submit('save')}>{t.driveSave}</button>
           <button type="button" className="kt-btn kt-btn--secondary" onClick={()=>submit('queue')}
-            disabled={dirty || !saved.configured || !saved.folderUrl || !!saved.running || saved.manual}>
+            disabled={dirty || !saved.configured || !saved.folderUrl || !!pending}>
             <CloudUpload size={16}/>{t.driveNow}
           </button>
+          {saved.sourceVersion && !sourceCurrent && <button type="button" className="kt-btn kt-btn--secondary"
+            disabled={dirty || !saved.configured || !saved.folderUrl || !!pending} onClick={()=>submit('source')}>
+            {t.driveSourceNow}
+          </button>}
         </div>
       </fieldset>
+      {dirty && <p>{t.driveUnsaved}</p>}
       {!saved.configured?<p>{t.driveSetup}</p>:<dl>
         <div><dt>Google Apps Script</dt><dd>{saved.heartbeat?date(saved.heartbeat):t.driveWaiting}</dd></div>
         <div><dt>{t.driveCopy}</dt><dd>{date(last?.completed)}</dd></div>
+        <div><dt>{t.driveSourceCopy}</dt><dd>{date(source?.completed)}</dd></div>
       </dl>}
-      {stale && <aside role="alert">{t.driveStale}</aside>}
-      {saved.running && <p role="status">{tf('driveRunning',{count:saved.running.parts})}</p>}
-      {!notice && saved.manual && <p role="status">{t.driveQueued}</p>}
+      {saved.warning && <aside role="alert">
+        <strong>{t.driveAlert}</strong> · {saved.warning==='NO_SIGNAL'?t.driveStale:
+          saved.warning==='NO_PROGRESS'?t.driveStalled:t.driveCheck}
+      </aside>}
+      {saved.running && <p role="status">{saved.running.source && t.driveSourceCopy+' · '}{tf('driveRunning',{count:saved.running.parts})}</p>}
+      {!saved.running && pending && <p role="status">{t.driveQueued}</p>}
       {saved.error && <aside role="alert">{t.driveFailure} · {date(saved.failedAt)} · {saved.error}</aside>}
+      {saved.sourceError && <aside role="alert">{t.driveSourceCopy} · {date(saved.sourceFailedAt)} · {saved.sourceError}</aside>}
+      {source && <div className="backup-meta">
+        <strong>{t.driveSourceCopy}</strong>
+        <code title={source.revision}>{source.revision.slice(0,10)}</code><span>{formatFileSize(source.bytes)}</span>
+        <code>{saved.tenant}-{source.id}</code>
+      </div>}
       {last && <div className="backup-meta">
         <code>{last.id}</code>
         <span>{tf('backupMetrics',{records:last.records,files:last.count,size:formatFileSize(last.bytes)})}</span>
         <span>{t.driveUnverified}</span>
       </div>}
     </>}
-    {notice && !(saved?.manual===false && notice===t.driveQueued) && <p role="status">{notice}</p>}
+    {notice && <p role="status">{notice}</p>}
     {error && <aside role="alert">{error}</aside>}
   </section>;
 }

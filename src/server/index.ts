@@ -16,6 +16,7 @@ import { attachmentsRouter } from './routes/attachments.ts';
 import { trashRouter } from './routes/trash.ts';
 import { historyRouter } from './routes/history.ts';
 import { adminRouter } from './routes/admin.ts';
+import { sourceVersion } from './utils/driveRelease.ts';
 import { driveAgent } from './routes/driveBackup.ts';
 import { importsRouter } from './routes/imports.ts';
 import { requests, store, StoreLeaseExpiredError } from './db/store.ts';
@@ -25,6 +26,7 @@ import { UploadValidationError } from './utils/fileStorage.ts';
 
 export const app = new Hono();
 app.route('/', android);
+app.all('/drive-build/*', c=>c.notFound());
 
 // No CORS middleware: the SPA is served from the same origin as the API, so cross-origin
 // access is intentionally not allowed.
@@ -74,6 +76,15 @@ app.use(
     onError: (c) => c.json({ error: 'Dữ liệu gửi lên quá lớn.', code: 'PAYLOAD_TOO_LARGE' }, 413),
   })
 );
+
+// Public release identifier of this public repository. No storage access, archive
+// addresses, credentials, internal descriptors, or tenant configuration.
+app.get('/api/source-version',c=>{
+  const tenant=(c.env as {ANDROID_TENANT?:string})?.ANDROID_TENANT;
+  const version=sourceVersion();
+  if(!version || (tenant!=='document-manage' && tenant!=='bpnm'))return c.notFound();
+  return withSecurityHeaders(c.json({tenant,revision:version.revision,hash:version.hash},200,{'Cache-Control':'no-store'}));
+});
 
 // Signed machine requests have their own authentication and atomic progress
 // checks. Avoid taking the interactive store lease for paged read-only exports.

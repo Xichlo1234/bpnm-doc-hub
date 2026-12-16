@@ -1,3 +1,5 @@
+import type { DriveEnv } from '../utils/driveParts.ts';
+import { driveNotification } from './driveBackup.ts';
 import { Hono } from 'hono';
 import { requests, store } from '../db/store.ts';
 import { getAuthUser, requireAdmin } from './auth.ts';
@@ -31,9 +33,12 @@ function visibleNotifications(user: UserProfile): NotificationRecord[] {
 }
 
 // GET /api/notifications
-notificationsRouter.get('/', (c) => {
-  const notifs = visibleNotifications(getAuthUser(c)!);
-  return c.json({ notifications: notifs, unreadCount: notifs.filter((n) => !n.read).length });
+notificationsRouter.get('/', async (c) => {
+  const user = getAuthUser(c)!;
+  const notifs = visibleNotifications(user);
+  const driveAlert = isAdmin(user) ? await driveNotification(c.env as DriveEnv).catch(()=>'DRIVE_UNAVAILABLE') : undefined;
+  return c.json({ notifications: notifs, unreadCount: notifs.filter((n) => !n.read).length, driveAlert },
+    200, {'Cache-Control':'no-store'});
 });
 
 // PATCH /api/notifications/:id/read

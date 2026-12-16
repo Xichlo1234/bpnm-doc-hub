@@ -2,12 +2,15 @@ import { test } from 'node:test';
 import { buildSync } from 'esbuild';
 import { randomBytes,randomUUID,createHmac } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { Worker } from 'node:worker_threads';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { fixture, appTest, oracle } from '../backup/fixtures.mjs';
+import { packSource } from './source-archive.mjs';
+import { receiveDrive,saveRelease } from './windows.mjs';
 import { readDrive } from './restore.mjs';
 import { sha } from '../backup/snapshot.mjs';
 
@@ -15,9 +18,9 @@ const tenant=process.env.SYNTHETIC_DRIVE_TENANT??'document-manage';
 const {cfg,base,bundle}=fixture(tenant,1001);
 process.env.DATA_DIR=cfg.input;
 const server=join(base,'server.mjs');
-buildSync({stdin:{contents:"export {app} from './src/server/index.ts'; export {__createNodeDatabaseForTests as adapter} from './src/server/db/database.ts'; export {dueSlot,driveFolderId} from './src/server/routes/driveBackup.ts';",resolveDir:process.cwd()},
+buildSync({stdin:{contents:"export {app} from './src/server/index.ts'; export {__createNodeDatabaseForTests as adapter} from './src/server/db/database.ts'; export {dueSlot,driveFolderId,driveWarning} from './src/server/routes/driveBackup.ts'; export {installRelease} from './src/server/utils/driveRelease.ts'; export {sealSource} from './scripts/google-drive/release.ts';",resolveDir:process.cwd()},
   bundle:true,format:'esm',platform:'node',target:'node24',outfile:server,logLevel:'silent'});
-const {app,adapter,dueSlot,driveFolderId}=await import(pathToFileURL(server).href);
+const {app,adapter,dueSlot,driveFolderId,driveWarning,installRelease,sealSource}=await import(pathToFileURL(server).href);
 const db=new DatabaseSync(join(cfg.input,'app.db'));
 const keys=join(base,'offline');
 const dest=join(base,'Drive');
@@ -30,11 +33,12 @@ const items=new Map(readdirSync(join(cfg.input,'uploads')).sort().map(n=>{
   const data=readFileSync(join(cfg.input,'uploads',n));
   return ['uploads/'+n,{data,key:'uploads/'+n,size:data.length,etag:sha(data),version:'1',uploaded:new Date(0)}];
 }));
+let parallel=0, peak=0, fastCalls=0;
 const env={ANDROID_TENANT:tenant,AUTH_SECRET:hex(),DB:adapter(db),DRIVE_ARCHIVE_KEY:archive,DRIVE_MANIFEST_KEY:signature,DRIVE_AGENT_SECRET:hex(),
   BUCKET:{
     async list({limit,cursor}){const all=[...items.keys()].sort().slice(Number(cursor||0)).map(k=>items.get(k));
       return {objects:all.slice(0,limit),truncated:all.length>limit,cursor:String(Number(cursor||0)+limit)};},
-    async get(k){const o=items.get(k);return {...o,httpMetadata:{contentType:'application/pdf'},customMetadata:{test:'1'},
+    async get(k){const o=items.get(k);peak=Math.max(peak,++parallel);await Promise.resolve();parallel--;return {...o,httpMetadata:{contentType:'application/pdf'},customMetadata:{test:'1'},
       arrayBuffer:async()=>o.data};}
   }};
 const body=(data,token)=>({method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
@@ -59,13 +63,20 @@ async function agent(data,secret=env.DRIVE_AGENT_SECRET){
 
 function runGoogle(options={}){
   return new Promise((resolve,reject)=>{
-    const channel=new SharedArrayBuffer(1024*1024);
+    let calls=0;
+    const channel=new SharedArrayBuffer(4*1024*1024);
     const worker=new Worker(new URL('./mock-google.mjs',import.meta.url),{workerData:{channel,root:dest,tenant,token:env.DRIVE_AGENT_SECRET,...options}});
     const state=new Int32Array(channel,0,2);
     worker.on('message',async ({url,options:o})=>{
       try{
+        calls++;
         const response=await app.fetch(new Request(url,{method:'POST',headers:{...o.headers,'Content-Type':o.contentType},body:o.payload}),env);
-        const buf=new Uint8Array(await response.arrayBuffer());
+        let buf=new Uint8Array(await response.arrayBuffer());
+        if(options.legacy && JSON.parse(o.payload).action==='poll'){
+          const p=JSON.parse(Buffer.from(buf).toString());
+          delete p.protocol;
+          buf=Buffer.from(JSON.stringify(p));
+        }
         new Uint8Array(channel,8).set(buf);
         state[1]=buf.length;
         Atomics.store(state,0,response.status);
@@ -73,7 +84,7 @@ function runGoogle(options={}){
       }catch(err){worker.terminate();reject(err);}
     });
     worker.on('error',reject);
-    worker.on('exit',code=>code===0?resolve():reject(Error('SCRIPT_FAILED')));
+    worker.on('exit',code=>code===0?resolve(calls):reject(Error('SCRIPT_FAILED')));
   });
 }
 const url='https://drive.google.com/drive/folders/MockFolderOnly_123';
@@ -111,7 +122,8 @@ test('admin-only controls and separate signed agent, disabled by default, stale 
   await update({action:'queue',revision:next.revision},409);
 });
 test('Apps Script transfers 1001 objects, SQL and legacy files, then opens the application with the source disconnected',async()=>{
-  await runGoogle();
+  fastCalls=await runGoogle();
+  assert.equal(peak,4);
   const state=await get();
   assert(!state.error && state.last?.count===1001 && !state.running);
   const from=join(dest,tenant+'-'+state.last.id);
@@ -151,6 +163,9 @@ test('public folder, bad readback and stale receipt fail closed, previous copy r
   const before=await get();
   await assert.rejects(runGoogle({public:true}),/DRIVE_ACCESS/);
   assert.equal((await get()).error,'DRIVE_ACCESS');
+  const feed=async token=>(await app.request('/api/notifications',{headers:{Authorization:'Bearer '+token}},env)).json();
+  assert.equal((await feed(admin)).driveAlert,'DRIVE_ACCESS');
+  assert.equal((await feed(user)).driveAlert,undefined);
   await update({action:'queue',revision:before.revision});
   await assert.rejects(runGoogle({damage:true}),/DRIVE_READBACK/);
   assert.equal((await get()).last.id,before.last.id);
@@ -200,4 +215,164 @@ test('missing object or equal-size corruption blocks the manifest and preserves 
     assert(!readdirSync(join(dest,created[0])).includes('manifest.sgb'));
     items.set(name,saved);
   }
+});
+
+test('an in-flight v1 job keeps its original page boundaries and a v1 script can finish it',async()=>{
+  const {revision}=await get();
+  await update({action:'queue',revision});
+  const j=(await (await agent({action:'ready',revision})).json()).job;
+  const k='drive_backup_agent:'+tenant;
+  const state=JSON.parse((await env.DB.prepare('SELECT value FROM meta WHERE key=?').bind(k).first()).value);
+  delete state.job.format;
+  await env.DB.prepare('UPDATE meta SET value=? WHERE key=?').bind(JSON.stringify(state),k).run();
+  peak=0;
+  const oldCalls=await runGoogle({legacy:true});
+  assert.equal(peak,1);
+  assert.equal(readDrive({...good,from:join(dest,tenant+'-'+j.id),verifyOnly:true}).files,1001);
+  console.log(tenant,'requests including mock trigger setup',oldCalls,'to',fastCalls);
+  assert(fastCalls<oldCalls*0.65);
+});
+
+const commit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const zip=execFileSync('git',['archive','--format=zip',commit,'--','README.md']);
+const assets=join(base,'private-build');
+function deploy(revision=commit){
+  const bytes=Buffer.concat([zip.subarray(0,-40),Buffer.from(revision)]);
+  const release=sealSource(bytes,revision,[assets],2048);
+  installRelease(release);
+  env.ASSETS={fetch:async url=>{
+    const name=new URL(url).pathname.slice(1);
+    assert.match(name,/^drive-build\/[a-f0-9]{64}\.bin$/);
+    return new Response(readFileSync(join(assets,name)));
+  }};
+  return release;
+}
+
+test('source alone uses the existing trigger once per release and never touches the data schedule',async()=>{
+  const v=await get();
+  const plan={...begin,frequency:'weekly',weekday:5,time:'22:37',enabled:false,revision:v.revision};
+  const saved=await update({action:'save',plan});
+  const d=deploy();
+  const metadata=await app.request('/api/source-version',{},env);
+  assert.deepEqual(await metadata.json(),{tenant,revision:commit,hash:d.hash});
+  assert.equal((await app.request('/drive-build/'+d.parts[0].name,{},env)).status,404);
+  await runGoogle({legacy:true});
+  const result=await get(),src=result.lastSource;
+  assert(src && src.revision===commit && !result.sourceError);
+  assert(!JSON.stringify(result).includes(d.transport));
+  assert.equal(result.last.id,v.last.id);
+  assert.equal(result.enabled,false);
+  assert.equal(result.changed,saved.changed);
+  const from=join(dest,tenant+'-'+src.id);
+  const args={...good,from};
+  const report=readDrive(args);
+  assert.equal(report.kind,'source');
+  assert.equal(report.hash,sha(zip));
+  assert.deepEqual(readFileSync(join(cfg.restore,report.targetId,'source-'+commit+'.zip')),zip);
+  assert.equal(readDrive({...args,verifyOnly:true}).revision,commit);
+  const pc=join(base,'drive-offline');
+  mkdirSync(pc);
+  const inputs={root:pc,tenant,drive:dest};
+  const block=join(from,'000000.sgb');
+  renameSync(block,join(base,'in-transit'));
+  assert.deepEqual(receiveDrive(inputs),{copied:0,incomplete:1,connected:true});
+  renameSync(join(base,'in-transit'),block);
+  assert.deepEqual(receiveDrive(inputs),{copied:1,incomplete:0,connected:true});
+  assert.equal(receiveDrive(inputs).copied,0);
+  const dir=join(pc,tenant==='bpnm'?'BPNM':'SGII');
+  assert.deepEqual(readdirSync(dir),[tenant+'-'+src.id]);
+  assert.equal(readDrive({...args,from:join(dir,tenant+'-'+src.id),verifyOnly:true}).hash,sha(zip));
+  const n=readdirSync(dest).length;
+  deploy();
+  await runGoogle();
+  assert.equal(readdirSync(dest).length,n);
+  const off=await update({action:'save',plan:{...plan,revision:result.revision,includeSource:false}});
+  assert.equal(off.changed,saved.changed);
+  deploy('a'.repeat(40));
+  await runGoogle();
+  assert.equal(readdirSync(dest).length,n);
+  const on=await update({action:'save',plan:{...plan,revision:off.revision,includeSource:true}});
+  assert.equal(on.changed,saved.changed);
+  await runGoogle();
+  assert.equal(readdirSync(dest).length,n+1);
+  deploy();
+  await runGoogle();
+  assert.equal(readdirSync(dest).length,n+1);
+  const after=await get();
+  assert.equal(after.lastSource.id,src.id);
+  for(const key of ['enabled','frequency','time','weekday'])assert.equal(after[key],plan[key]);
+  const path=join(from,'000000.sgb'),b=readFileSync(path);
+  writeFileSync(path,Buffer.alloc(b.length));
+  assert.throws(()=>readDrive(args),/PART_AUTH/);
+  writeFileSync(path,b);
+});
+
+test('asset corruption, failed Drive writes and pending changes cannot replace the last source',async()=>{
+  const d=deploy('b'.repeat(40));
+  // A rollback displays its own archived copy. A previously unseen release
+  // displays the most recent success until the new version has been verified.
+  const {lastSource,revision}=await get();
+  assert.equal(lastSource.revision,'a'.repeat(40));
+  writeFileSync(join(assets,'drive-build',d.parts[0].name),Buffer.alloc(96));
+  await assert.rejects(runGoogle(),/AGENT_HTTP_422/);
+  assert.equal((await get()).sourceError,'SOURCE_ASSET');
+  assert.equal((await get()).lastSource.id,lastSource.id);
+  deploy('b'.repeat(40));
+  await update({action:'source',revision});
+  await update({action:'save',plan:{...begin,revision}},409);
+  await assert.rejects(runGoogle({damage:true}),/DRIVE_READBACK/);
+  assert.equal((await get()).lastSource.id,lastSource.id);
+  await update({action:'source',revision});
+  await runGoogle();
+  const after=await get();
+  assert.equal(after.sourceError,undefined);
+  assert.equal(after.lastSource.revision,'b'.repeat(40));
+  await update({action:'queue',revision});
+  const j=(await (await agent({action:'ready',revision})).json()).job;
+  await update({action:'save',cancel:'queue',plan:{...begin,revision}},409);
+  assert.equal((await get()).running.id,j.id);
+  await update({action:'save',cancel:j.id,plan:{...begin,enabled:false,revision}});
+});
+
+test('warnings distinguish a missing heartbeat, stalled progress, a new plan and restored access',()=>{
+  const now=Date.now(),old=now-21*60*1000;
+  const state={folderUrl:url,changed:old};
+  assert.equal(driveWarning(state,now),'NO_SIGNAL');
+  assert.equal(driveWarning({...state,folderUrl:''},now),undefined);
+  assert.equal(driveWarning({...state,heartbeat:now,job:{started:old}},now),'NO_PROGRESS');
+  assert.equal(driveWarning({...state,heartbeat:now},now),undefined);
+  assert.equal(driveWarning({...state,changed:now},now),undefined);
+});
+
+test('Windows saves approved Git inputs once, refuses unexpected content and preserves existing archives',()=>{
+  const root=join(base,'local-disk');
+  mkdirSync(root);
+  const archive=packSource(commit);
+  // Inspect the central directory rather than matching text in source files.
+  const eocd=archive.length-22-40;
+  assert.equal(archive.readUInt32LE(eocd),0x06054b50);
+  let pos=archive.readUInt32LE(eocd+16);
+  const names=[];
+  while(pos<eocd){
+    assert.equal(archive.readUInt32LE(pos),0x02014b50);
+    const end=pos+46+archive.readUInt16LE(pos+28);
+    names.push(archive.toString('utf8',pos+46,end));
+    pos=end+archive.readUInt16LE(pos+30)+archive.readUInt16LE(pos+32);
+  }
+  assert.equal(pos,eocd);
+  assert.equal(names.length,archive.readUInt16LE(eocd+10));
+  assert(names.includes('src/server/worker.ts') && names.includes('scripts/google-drive/restore.mjs'));
+  assert(!names.some(name=>/^(data|dist|\.git|node_modules)\/|\/\.env|\.db$|\.hex$/i.test(name)));
+  assert.throws(()=>packSource('--help'),/Invalid release/);
+  const request={tenant,root,revision:commit,hash:sha(archive)};
+  assert.throws(()=>saveRelease({...request,tenant:'wrong'},()=>archive),/WRONG_TENANT/);
+  assert.throws(()=>saveRelease({...request,hash:hex()},()=>archive),/RELEASE_HASH/);
+  assert.equal(saveRelease(request,()=>archive),'saved');
+  assert.equal(saveRelease(request,()=>assert.fail('duplicate archive')),'unchanged');
+  const folder=join(root,tenant==='bpnm'?'BPNM':'SGII',commit);
+  const path=join(folder,readdirSync(folder).find(n=>n.endsWith('.zip')));
+  const changed=Buffer.from('do not overwrite');
+  writeFileSync(path,changed);
+  assert.throws(()=>saveRelease(request,()=>archive),/EXISTING_COPY_CHANGED/);
+  assert.deepEqual(readFileSync(path),changed);
 });

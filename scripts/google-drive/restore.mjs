@@ -53,8 +53,38 @@ export function readDrive({tenant,from,keys,out,verifyOnly=false}){
   const mac=createHmac('sha256',signature).update(context(count)+'/'+sha(body)).digest();
   check(signed.length>60 && timingSafeEqual(mac,signed.subarray(0,32)),'MANIFEST_MAC');
   const m=open(body,count);
-  check(m.tenant===tenant && m.id===id && m.parts===count && m.version===1 && m.kind==='manifest' &&
+  check(m.tenant===tenant && m.id===id && m.parts===count && m.version===1 &&
     m.keyId===keyId && m.counts.phase==='manifest' && Date.parse(m.dataAt)<=Date.now(),'REPORT_BINDING');
+  if(m.kind==='source-manifest'){
+    const src=m.source;
+    check(src && /^[a-f0-9]{40}$/.test(src.revision) && /^[a-f0-9]{64}$/.test(src.hash)
+      && count===src.parts && count<=32 && src.bytes===m.counts.bytes,'SOURCE_BINDING');
+    const blocks=[];
+    let chain='',total=0;
+    for(let i=0;i<count;i++){
+      const raw=read(from,String(i).padStart(6,'0')+'.sgb');
+      chain=sha(chain+':'+sha(raw));
+      const item=open(raw,i);
+      check(item.kind==='source' && typeof item.body==='string','BAD_PART');
+      const block=Buffer.from(item.body,'base64');
+      total+=block.length;
+      check(total<=16*1024*1024,'COST_LIMIT');
+      blocks.push(block);
+    }
+    const zip=Buffer.concat(blocks);
+    check(chain===m.chain && total===src.bytes && sha(zip)===src.hash &&
+      zip.subarray(0,4).toString('hex')==='504b0304' && zip.subarray(-40).toString()===src.revision,'SOURCE_HASH');
+    const report={tenant,id,keyId,dataAt:m.dataAt,manifestHash:sha(signed),kind:'source',...src,cutover:false};
+    if(verifyOnly)return report;
+    const targetId=uid(),folder=join(out,targetId),name='source-'+src.revision+'.zip';
+    makeDir(folder);
+    write(join(folder,name),zip);
+    check(sha(read(folder,name))===src.hash,'RESTORE_DIFFERENCE');
+    const result={...report,targetId};
+    write(join(folder,'verified.json'),JSON.stringify(result));
+    return result;
+  }
+  check(m.kind==='manifest','REPORT_BINDING');
   function scan(output){
     const queries=[],files=[],seen=new Set();
     let chain='',bytes=0,sqlHash='';

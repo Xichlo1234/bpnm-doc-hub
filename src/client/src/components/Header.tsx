@@ -56,6 +56,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [driveAlert, setDriveAlert] = useState<string>();
+  const badgeCount = unreadCount + Number(!!driveAlert);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
   const notifDropdownRef = useRef<HTMLDivElement>(null);
@@ -69,6 +71,7 @@ export const Header: React.FC<HeaderProps> = ({
     try {
       const res = await api.getNotifications();
       setNotifications(res.notifications || []);
+      setDriveAlert(res.driveAlert);
       setUnreadCount(res.unreadCount || 0);
     } catch (_e) {}
   };
@@ -164,13 +167,13 @@ export const Header: React.FC<HeaderProps> = ({
             className="kt-icon"
             onClick={() => { setIsNotifOpen((open) => !open); setIsUserMenuOpen(false); }}
             title={t.notificationsTitle}
-            aria-label={t.notificationsTitle}
+            aria-label={driveAlert ? t.notificationsTitle + ' · ' + t.driveAlert : t.notificationsTitle}
             aria-expanded={isNotifOpen}
             aria-controls={isNotifOpen ? notificationPanelId : undefined}
             style={{ position: 'relative' }}
           >
             <Bell size={17} aria-hidden="true" />
-            {unreadCount > 0 && (
+            {badgeCount > 0 && (
               <span
                 style={{
                   position: 'absolute',
@@ -186,7 +189,7 @@ export const Header: React.FC<HeaderProps> = ({
                   boxShadow: '0 0 0 2px var(--bg-surface)',
                 }}
               >
-                {unreadCount > 99 ? '99+' : unreadCount}
+                {badgeCount > 99 ? '99+' : badgeCount}
               </span>
             )}
           </button>
@@ -252,7 +255,12 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
 
               <div style={{ overflowY: 'auto', overflowX: 'hidden', maxHeight: 390, padding: '4px 0', whiteSpace: 'normal' }}>
-                {notifications.length === 0 ? (
+                {driveAlert && <a className="drive-notification" href="/settings/alert_settings#drive-heading">
+                  <strong>{t.driveAlert}</strong>
+                  <span>{driveAlert==='NO_SIGNAL'?t.driveStale:driveAlert==='NO_PROGRESS'?t.driveStalled:
+                    driveAlert==='NOT_CONFIGURED'?t.driveSetup:t.driveCheck} · {driveAlert}</span>
+                </a>}
+                {!driveAlert && notifications.length === 0 ? (
                   <div style={{ padding: '30px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
                     {t.noNotifications}
                   </div>

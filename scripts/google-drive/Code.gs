@@ -92,8 +92,8 @@ function sgiiDriveTick() {
       if (!job) return;
       const folder = sgiiSessionFolder_(parent, cfg, job);
       failure = 'DRIVE_WRITE';
-      while (job && Date.now() < deadline) {
-        let data;
+      let data;
+      while (job && (data || Date.now() < deadline)) {
         if (!job.pending) {
           const result = request('step');
           job = result.job;
@@ -101,7 +101,13 @@ function sgiiDriveTick() {
         }
         if (job.pending) {
           sgiiPersist_(folder, job, data);
-          job = request('ack', {hash:job.pending}).job;
+          // The receipt can carry the next encrypted part back. Fall back to
+          // separate calls on v1 or near the Apps Script execution deadline.
+          const receipt = {hash:job.pending};
+          if (poll.protocol === 2 && !job.final && Date.now() < deadline - 20000) receipt.advance = true;
+          const next = request('ack', receipt);
+          job = next.job;
+          data = next.data;
         }
       }
     } catch (err) {

@@ -15,6 +15,8 @@ export function codeHash() {
   return toolHash ??= sha([migrationDigest,...readdirSync(dir).filter(n=>/\.(mjs|ts)$/.test(n)).sort().map(n=>join(dir,n))
     .concat(['scripts/lib/tenant.mjs','scripts/preflight.mjs','scripts/lib/preflight-core.mjs',
       'scripts/google-drive/Code.gs','scripts/google-drive/restore.mjs','scripts/google-drive/keys.mjs',
+      'scripts/google-drive/release.ts','scripts/google-drive/source-archive.mjs','scripts/google-drive/windows.mjs',
+      'scripts/google-drive/Install-Windows.ps1','src/server/utils/driveRelease.ts',
       'src/server/routes/driveBackup.ts','src/server/utils/driveParts.ts'].map(p=>join(root,p)))
     .map(p=>sha(readFileSync(p,'utf8').replaceAll('\r\n','\n')))].join(':'));
 }
