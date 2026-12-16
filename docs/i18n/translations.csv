@@ -984,6 +984,31 @@ drivePointCreated,Đã ghi mốc phục hồi,Recovery point saved,បានរ�
 driveBaseline,Lần sao lưu gia tăng đầu tiên cần tạo một bản đầy đủ.,The first incremental run needs a full baseline.,ត្រូវការច្បាប់ចម្លងពេញលេញសម្រាប់ការបម្រុងទុកដំបូង។
 driveFull,Tạo lại bản đầy đủ,Create fresh full backup,បង្កើតច្បាប់ចម្លងពេញលេញថ្មី
 driveFullConfirm,"Gửi lại toàn bộ dữ liệu vào các tệp mới trên Drive, giữ nguyên bản cũ và lịch hiện tại. Tiếp tục?",Send all data to new files on Drive while preserving previous copies and the schedule?,ផ្ញើទិន្នន័យទាំងអស់ទៅឯកសារថ្មីលើ Drive ដោយរក្សាច្បាប់ចម្លងចាស់ និងកាលវិភាគ?
+driveHistoryTitle,Lịch sử sao lưu và kiểm chứng phục hồi,Backup and restore verification history,ប្រវត្តិបម្រុងទុក និងផ្ទៀងផ្ទាត់ការស្ដារ
+driveHistoryData,Dữ liệu,Data,ទិន្នន័យ
+driveHistoryVerify,Kiểm chứng phục hồi,Restore checks,ផ្ទៀងផ្ទាត់ការស្ដារ
+driveHistorySource,Mã nguồn,Source code,កូដប្រភព
+driveHistoryNote,Giờ Việt Nam (UTC+7). Chỉ hiển thị các lượt hệ thống còn lưu thông tin.,Vietnam time (UTC+7). Only runs with retained records are shown.,ម៉ោងវៀតណាម (UTC+7)។ បង្ហាញតែប្រតិបត្តិការដែលប្រព័ន្ធនៅរក្សាទុក។
+driveHistoryEmpty,Chưa có lịch sử trong mục này.,No history in this section yet.,មិនទាន់មានប្រវត្តិនៅទីនេះទេ។
+driveHistoryError,Chưa tải được lịch sử. Hãy thử đọc lại.,Unable to load history. Please refresh.,មិនអាចផ្ទុកប្រវត្តិបានទេ។ សូមព្យាយាមម្ដងទៀត។
+driveHistoryOlder,Cũ hơn,Older,ចាស់ជាង
+driveHistoryNewer,Mới hơn,Newer,ថ្មីជាង
+driveHistoryTotal,{count} lượt,{count} runs,{count} លើក
+driveHistorySaved,Đã sao lưu,Backed up,បានបម្រុងទុក
+driveHistorySame,Dữ liệu không đổi,No changes,ទិន្នន័យមិនផ្លាស់ប្ដូរ
+driveHistoryCancelled,Đã hủy,Cancelled,បានបោះបង់
+driveHistoryPending,Chờ kiểm chứng,Awaiting verification,រង់ចាំការផ្ទៀងផ្ទាត់
+driveHistoryStopped,Kiểm chứng gián đoạn,Verification interrupted,ការផ្ទៀងផ្ទាត់ត្រូវបានផ្អាក
+driveHistoryFailed,Kiểm chứng thất bại,Verification failed,ផ្ទៀងផ្ទាត់មិនជោគជ័យ
+driveHistoryManual,Đã nhập biên bản thủ công,Manually imported receipt,បាននាំចូលរបាយការណ៍ដោយដៃ
+driveHistoryStarted,Bắt đầu sao lưu,Backup started,ចាប់ផ្ដើមបម្រុងទុក
+driveHistoryBackup,Lượt sao lưu,Backup run,ការបម្រុងទុក
+driveHistoryPoint,Mã mốc phục hồi,Restore point ID,លេខសម្គាល់ចំណុចស្ដារ
+driveHistoryRun,Mã lượt,Run ID,លេខសម្គាល់ប្រតិបត្តិការ
+driveHistoryFull,Sao lưu đầy đủ,Full backup,បម្រុងទុកពេញលេញ
+driveHistorySourceId,Mã bản sao,Archive ID,លេខសម្គាល់បណ្ណសារ
+driveHistoryRevision,Phiên bản,Revision,កំណែ
+driveHistoryRetry,Kiểm chứng lần {count} chưa thành công,Verification attempt {count} failed,ការផ្ទៀងផ្ទាត់លើកទី {count} បរាជ័យ
 driveAutoTitle,Tự động kiểm chứng phục hồi,Automatic restore checks,ការផ្ទៀងផ្ទាត់ការស្ដារដោយស្វ័យប្រវត្តិ
 driveAutoHelp,Windows dựng thử sau mỗi lượt sao lưu dữ liệu và chỉ giữ biên bản đã ký. Máy tắt sẽ kiểm tra bù khi bạn đăng nhập và Drive sẵn sàng.,Windows tests each data backup and keeps only the signed report. Missed checks resume after sign-in when Drive is available.,Windows សាកល្បងស្ដាររាល់ការបម្រុងទុកទិន្នន័យ ហើយរក្សាទុកតែរបាយការណ៍ដែលបានចុះហត្ថលេខា។ ការផ្ទៀងផ្ទាត់ដែលនៅសល់នឹងបន្តពេលចូលប្រើ និង Drive រួចរាល់។
 driveAutoReady,Đã bật · Chờ lượt sao lưu tiếp theo,Enabled · Waiting for the next backup,បានបើក · រង់ចាំការបម្រុងទុកបន្ទាប់

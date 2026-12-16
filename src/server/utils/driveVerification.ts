@@ -26,7 +26,7 @@ export function verificationView(v?:Verification){
 
 // These keys share the already excluded prefix. They are never part of the
 // next SQL snapshot. One indexed lookup per pending check, no queue scans.
-export const verificationKey=(tenant:string,v:Verification,i:number)=>
+export const verificationKey=(tenant:string,v:Pick<Verification,'epoch'>,i:number)=>
   'drive_backup_ref:'+tenant+':verify:'+v.epoch+':'+i;
 export function enqueue(v:Verification,tenant:string,task:Task){
   if(v.handled===v.issued)v.waitingSince=task.checkedAt;

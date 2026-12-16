@@ -217,13 +217,68 @@ try {
         drill={verifiedAt:Date.now(),warnings:0,automatic:true};
         await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
         await panel.locator('.drive-drill').filter({hasText:'Đã kiểm chứng tự động'}).waitFor();
+        const history=panel.locator('.drive-history');
+        const historyUrl='**/api/admin/drive-backup/history?*';
+        let reads=0,offline=false,empty=false;
+        const at=Date.UTC(2026,11,16,11,30,16);
+        const saved={at,started:at-70000,id:'a'.repeat(36),run:'b'.repeat(36),digest:'c'.repeat(64),result:'saved',
+          files:34,records:34,bytes:38419825,mode:'incremental',stats:{added:0,reused:34,bytesSent:244736,sqlSent:3,sqlReused:2}};
+        const verified={...saved,verification:{automatic:true,status:'verified',at:at+135000,warnings:0}};
+        const retry={...saved,run:'e'.repeat(36),at:at-3600000,started:at-3690000,result:'unchanged',
+          stats:{added:0,reused:34,bytesSent:0,sqlSent:0,sqlReused:5},
+          verification:{automatic:true,status:'retry',retryAt:at+500000,attempt:1,error:'DRIVE_SYNC'}};
+        await page.route(historyUrl,r=>{
+          reads++;
+          assert.equal(r.request().method(),'GET');
+          if(offline)return r.fulfill({status:503,json:{}});
+          const params=new URL(r.request().url()).searchParams;
+          const kind=params.get('kind'),older=params.get('before');
+          const entries=empty?[]:kind==='source'?[{result:'saved',at,revision:'a'.repeat(40),bytes:5102000,id:saved.id}]:
+            kind==='verify'?[verified,retry,{...saved,verification:{status:'failed',automatic:true,error:'LOCAL_STORAGE',at}}]:
+            older?[{at:at-86400000,run:saved.run,result:'failed',error:'DRIVE_WRITE'}]:[verified,retry];
+          return r.fulfill({json:{kind,entries,total:kind==='data'?3:entries.length,before:kind==='data'&&!older?2:undefined}});
+        });
+        const toggle=history.locator('.dh-toggle');
+        assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+        assert.equal(reads,0);
+        await toggle.click();
+        const categories=history.locator('.dh-categories button');
+        const rows=history.locator('.dh-row');
+        await rows.first().filter({hasText:'Đã kiểm chứng tự động'}).waitFor();
+        await rows.first().locator('summary').click();
+        await rows.first().getByText('239.0 KB',{exact:true}).waitFor();
+        assert((await history.innerText()).includes('18:30:16'));
+        assert((await history.innerText()).includes('18:32:31'));
+        assert((await history.innerText()).includes('3 / 5'));
+        const initialReads=reads;
+        await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/admin/drive-backup')),
+          page.evaluate(()=>window.dispatchEvent(new Event('focus')))]);
+        assert.equal(reads,initialReads);
         for(const [width,height] of [[320,2080],[1280,1240]]){
           await page.setViewportSize({width,height});
           await device.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
           assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
           await panel.evaluate(el=>el.scrollIntoView({block:'center'}));
           await panel.screenshot({path:join(out,'incremental-'+width+'.png')});
+          await history.screenshot({path:join(out,'history-'+width+'.png')});
+          assert(await history.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
         }
+        await history.locator('.dh-pages button').last().click();
+        await rows.filter({hasText:'DRIVE_WRITE'}).waitFor();
+        await history.locator('.dh-pages button').first().click();
+        await rows.first().filter({hasText:'Đã kiểm chứng tự động'}).waitFor();
+        await categories.nth(1).click();
+        await rows.filter({hasText:'LOCAL_STORAGE'}).waitFor();
+        await categories.nth(2).click();
+        await history.getByText('aaaaaaaaaa',{exact:true}).waitFor();
+        offline=true;
+        await history.locator('.kt-icon').click();
+        await history.locator('[role=alert]').waitFor();
+        offline=false;empty=true;
+        await history.locator('.kt-icon').click();
+        await history.getByText('Chưa có lịch sử trong mục này.').waitFor();
+        await toggle.click();
+        await page.unroute(historyUrl);
         await page.unroute(endpoint);
         await buttons.first().click();
       }

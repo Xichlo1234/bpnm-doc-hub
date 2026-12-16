@@ -9,6 +9,8 @@ import { sourceVersion, type SourceRun } from '../utils/driveRelease.ts';
 import {applyDelta,emptyStats,prepareIncrement,type Stats,type Point,type Delta} from '../utils/driveIncremental.ts';
 import {drill,enqueue,machineRequest,recordFailure,validateDrill,verificationKey,verificationView,
   type Verification,type VerificationTask} from '../utils/driveVerification.ts';
+import {historyKinds,logBackup,logInterrupted,logManual,preserveHistory,readHistory,
+  type HistoryIndex} from '../utils/driveHistory.ts';
 
 const periods=['hourly','daily','weekly'] as const;
 const preferences=z.object({
@@ -19,7 +21,8 @@ export type DrivePreferences=z.infer<typeof preferences>;
 type Success={id:string; started:number; completed:number; count:number; bytes:number; records:number; folderId:string;
   point?:Point;stats?:Stats;unchanged?:boolean;checkedAt?:number;full?:boolean;
   drill?:{verifiedAt:number;warnings:number;automatic?:boolean}};
-type State=DrivePreferences & {changed:number; editor:string; manual:boolean; lastSlot?:number; heartbeat?:number;
+export type State=DrivePreferences & {changed:number; editor:string; manual:boolean; lastSlot?:number; heartbeat?:number;
+  history?:HistoryIndex;
   verification?:Verification;
   error?:string; failedAt?:number; job?:Run; last?:Success; v3?:boolean;forceFull?:boolean;
   sourcePending?:boolean; lastSource?:(SourceRun & {folderId:string;id:string;completed:number;keyId:string});
@@ -61,7 +64,7 @@ async function current(env:DriveEnv):Promise<Current>{
 async function commit({db,key,old,state,rows}:Current){
   const raw=JSON.stringify(state);
   if(old!==null && rows?.length){
-    // Write only newly acknowledged opaque handles, atomically with the job.
+    // Persist opaque handles, history entries and receipts atomically with the job.
     // Both statements compare the prior checkpoint. A losing concurrent
     // request cannot create references or advance a newer job.
     const [,changed]=await db.batch([
@@ -116,6 +119,7 @@ function view(state:State,env:DriveEnv){
   const {revision,folderUrl,enabled,frequency,time,weekday,heartbeat,error,failedAt,job,manual,last}=state;
   return {revision,folderUrl,enabled,frequency,time,weekday,heartbeat,error,failedAt,manual,
     verification:verificationView(state.verification),
+    historyCounts:state.history?.total,
     incremental:state.v3===true,last:last?{...last,point:undefined,manifest:last.point?.manifest}:undefined,
     tenant:env.ANDROID_TENANT,configured:isReady(env),changed:state.changed,
     includeSource:state.includeSource!==false,sourceVersion:sourceVersion()?.revision,
@@ -136,6 +140,18 @@ const configRequest=z.discriminatedUnion('action',[
 // Mounted inside adminRouter, after requireAdmin. Never include secrets, cursors
 // or a link to an individual backup object in the browser response.
 export const driveAdmin=new Hono();
+const historyQuery=z.object({kind:z.enum(historyKinds),before:z.string().regex(/^[1-9]\d{0,14}$/).optional()}).strict();
+driveAdmin.get('/history',async c=>{
+  const query=historyQuery.safeParse(c.req.query());
+  c.header('Cache-Control','no-store');
+  if(!query.success)return c.json({code:'BAD_INPUT'},400);
+  const env=(c.env??{}) as DriveEnv;
+  try{
+    const {db,state}=await current(env);
+    const {kind,before}=query.data;
+    return c.json(await readHistory(db,env.ANDROID_TENANT??'local',state,kind,before?Number(before):undefined));
+  }catch{return c.json({code:'HISTORY_UNAVAILABLE'},503);}
+});
 driveAdmin.get('/',async c=>{
   const env=(c.env??{}) as DriveEnv;
   return c.json(view((await current(env)).state,env),200,{'Cache-Control':'no-store'});
@@ -153,6 +169,7 @@ driveAdmin.post('/',async c=>{
         last.point.keyId===await archiveKeyId(env) &&
         proof.verifiedAt>(last.drill?.verifiedAt??0),'PROOF_INVALID');
       await validateDrill(env,proof,{id:last.id,manifest:last.point.manifest,records:last.records,files:last.count},last.started);
+      logManual(record,env.ANDROID_TENANT,proof.verifiedAt,proof.warnings);
       last.drill={verifiedAt:proof.verifiedAt,warnings:proof.warnings};
     }else if(data.action!=='save'){
       need(isReady(env) && !!driveFolderId(s.folderUrl),'NOT_CONFIGURED');
@@ -172,12 +189,14 @@ driveAdmin.post('/',async c=>{
       // Do not let a stale form discard the active or queued backup.
       need((data.cancel??'')===pendingId(s),'JOB_BUSY');
       const sameFolder=url===s.folderUrl;
+      if(pendingId(s))logInterrupted(record,env.ANDROID_TENANT??'local',Date.now());
+      if(!sameFolder && s.verification?.issued)preserveHistory(record,env.ANDROID_TENANT??'local');
       const sameSchedule=sameFolder && plan.enabled===s.enabled && plan.frequency===s.frequency &&
         plan.time===s.time && plan.weekday===s.weekday;
       // A source-only edit must not move the start of the next data slot.
       record.state={...plan,includeSource:plan.includeSource??s.includeSource,folderUrl:url,
         revision:crypto.randomUUID(),editor:getAuthUser(c)!.id,changed:sameSchedule?s.changed:Date.now(),
-        manual:false,last:s.last,lastSource:s.lastSource,sourceHistory:s.sourceHistory,
+        manual:false,last:s.last,lastSource:s.lastSource,sourceHistory:s.sourceHistory,history:s.history,
         ...(sameFolder?{verification:s.verification,heartbeat:s.heartbeat,v3:s.v3,error:s.error,failedAt:s.failedAt,lastSlot:s.lastSlot,
           ...(plan.includeSource===false?{}:{sourceError:s.sourceError,sourceFailedAt:s.sourceFailedAt,failedRevision:s.failedRevision})}:{})};
     }
@@ -274,7 +293,9 @@ const requestSchema=z.object({
 const jobInfo=(job?:Run)=>job?{id:job.id,index:job.index,pending:job.pending?.hash,final:job.pending?.final,
   incremental:job.incremental?true:undefined,checks:job.pending?.delta?.checks,
   onlyCheck:job.pending?.delta?.onlyCheck,reuseId:job.pending?.delta?.reuseId}:null;
-function markFailed(s:State,error:string){
+function markFailed(record:Current,tenant:string,error:string){
+  const s=record.state;
+  logInterrupted(record,tenant,Date.now(),error);
   if(s.job?.source){
     s.sourceError=error;s.sourceFailedAt=Date.now();s.failedRevision=s.job.source.revision;s.sourcePending=false;
   }else{
@@ -311,7 +332,7 @@ export async function driveAgent(c:Context){
     need(!s.job?.incremental || a.v3,'AGENT_UPDATE');
     if(a.action==='failure'){
       need(s.job?.id===a.id && s.job?.index===a.index,'PLAN_CONFLICT');
-      markFailed(s,a.error??'DRIVE_WRITE');
+      markFailed(record,a.tenant,a.error??'DRIVE_WRITE');
       await commit(record);
       return c.json({ok:true});
     }
@@ -326,7 +347,7 @@ export async function driveAgent(c:Context){
       if(s.sourceError==='DRIVE_ACCESS'){delete s.sourceError;delete s.sourceFailedAt;}
       if(s.job && (now-s.job.started>(s.job.incremental?48:4)*3600000 ||
         now-(s.lastStep??s.job.started)>4*3600000)){
-        markFailed(s,'JOB_TIMEOUT');
+        markFailed(record,a.tenant,'JOB_TIMEOUT');
         await commit(record);
         return c.json({job:null});
       }
@@ -412,6 +433,7 @@ export async function driveAgent(c:Context){
           s.lastSlot=dueSlot(s,now);
           delete s.failedAt;delete s.error;
         }
+        logBackup(record,a.tenant,job);
         delete s.job;delete s.lastStep;
       }
       if(!a.advance || pending.final){
@@ -427,7 +449,7 @@ export async function driveAgent(c:Context){
       part=job.incremental?await prepareIncrement(env,job):await preparePart(env,job);
       if(!part.hash)need(JSON.stringify(part.pos)!==JSON.stringify(job.pos),'NO_PROGRESS');
     }catch(err){
-      markFailed(s,err instanceof BackupFailure?err.message:'SOURCE_READ');
+      markFailed(record,a.tenant,err instanceof BackupFailure?err.message:'SOURCE_READ');
       await commit(record);
       return c.json({code:job.source?s.sourceError:s.error},422);
     }

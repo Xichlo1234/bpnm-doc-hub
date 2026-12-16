@@ -51,6 +51,17 @@ assert(admin && user);
 const route='/api/admin/drive-backup';
 const feed=async (token,bindings=env)=>(await app.request('/api/notifications',{headers:{Authorization:'Bearer '+token}},bindings)).json();
 const get=async()=>(await app.request(route,{headers:{Authorization:'Bearer '+admin}},env)).json();
+const queryHistory=(query,token=admin)=>app.request(route+'/history?'+query,{headers:token?{Authorization:'Bearer '+token}:{}},env);
+async function history(kind,before){
+  const resp=await queryHistory('kind='+kind+(before?'&before='+before:''));
+  assert.equal(resp.status,200);
+  assert.match(resp.headers.get('cache-control'),/no-store/);
+  const payload=await resp.text();
+  for(const secret of [signature,archive,env.DRIVE_AGENT_SECRET,'MockFolderOnly','drive.google.com','"mac"','"targetId"','"keyId"','"ticket"','"epoch"','"folderId"','"tableHash"','"fileHash"']){
+    assert(!payload.includes(secret),'Private field in history');
+  }
+  return JSON.parse(payload);
+}
 async function update(data,status=200){
   const r=await app.request(route,body(data,admin),env);
   const v=await r.json();
@@ -107,6 +118,11 @@ test('hourly, daily and weekly use Vietnam time, including the prior UTC date',(
     'https://drive.google.com/file/d/MockFolderOnly_123/view','https://other.org/'])assert.throws(()=>driveFolderId(bad));
 });
 test('admins see missing configuration and missing folders without a trigger or an enabled data schedule',async()=>{
+  assert.equal((await queryHistory('kind=data',null)).status,401);
+  assert.equal((await queryHistory('kind=verify',user)).status,403);
+  for(const query of ['kind=data&before=-1','kind=data&before=0','kind=secret','kind=source&tenant=other','kind=verify&before=1e6'])
+    assert.equal((await queryHistory(query)).status,400);
+  assert.deepEqual(await history('data'),{kind:'data',total:0,entries:[]});
   const noKeys={...env,DRIVE_AGENT_SECRET:undefined};
   const settings=await app.request(route,{headers:{Authorization:'Bearer '+admin}},noKeys);
   assert.equal((await settings.json()).warning,'NOT_CONFIGURED');
@@ -475,6 +491,9 @@ test('v3 creates a complete restore point once. Unchanged R2 versions never fetc
   await submit({...proof,records:proof.records+1},409);
   assert.equal((await submit(proof,200)).last.drill.verifiedAt,proof.verifiedAt);
   await submit(proof,409);
+  const manual=await history('verify');
+  assert.equal(manual.total,1);
+  assert.deepEqual(manual.entries[0].verification,{status:'verified',automatic:false,at:proof.verifiedAt,warnings:proof.warnings});
 });
 test('a changed file, deletion and insertion reuse unaffected files across shifted pages. Restore without the old manifest or live input',async()=>{
   const removed='uploads/padding-55.pdf',changed='uploads/padding-10.pdf';
@@ -700,6 +719,11 @@ test('offline backlog checks every successful data run, including no-change. Sta
   assert.equal(again.writes+again.gets,0);
   assert.equal((await get()).last.id,first.id);
   assert.equal((await get()).verification.pending,2);
+  const queuedPage=await history('data');
+  const [newer,older]=queuedPage.entries;
+  assert.equal(newer.id,older.id);assert.notEqual(newer.run,older.run);
+  assert.equal(newer.result,'unchanged');assert.equal(newer.stats.bytesSent,0);
+  assert.equal(older.verification.status,'pending');assert.equal(newer.verification.status,'pending');
   const previous=(await get()).last.drill;
   let receipts=0;
   const send=async(url,init)=>{
@@ -719,6 +743,10 @@ test('offline backlog checks every successful data run, including no-change. Sta
     if(receipts===1){
       const status=await get();
       assert.equal(status.verification.pending,1);
+      const page=await history('verify');
+      assert.equal(page.entries[0].verification.status,'pending');
+      assert.equal(page.entries[1].verification.status,'verified');
+      assert.equal(page.entries[1].run,older.run);
       assert.deepEqual(status.last.drill,previous);
       assert.equal((await sendAgain(requestLog.at(-1))).status,409);
     }
@@ -788,6 +816,8 @@ test('exhausted retries do not block the next run, unrelated directories survive
     assert.deepEqual(status.last.drill,old);
     if(i<3){
       assert.equal(status.verification.attempt,i+1);
+      const retry=(await history('verify')).entries[0].verification;
+      assert.equal(retry.status,'retry');assert.equal(retry.attempt,i+1);assert.equal(retry.error,'DRIVE_SYNC');
       assert.equal((await auto()).state,'deferred');
       const row=JSON.parse((await env.DB.prepare('SELECT value FROM meta WHERE key=?').bind(key).first()).value);
       row.verification.retryAt=1;
@@ -810,6 +840,48 @@ test('exhausted retries do not block the next run, unrelated directories survive
   assert.equal(ok.verification.failed,1);assert.equal(ok.warning,undefined);
   assert(ok.last.drill.verifiedAt>old.verifiedAt);
   checkReceipts(4);
+});
+test('admin history pages by fixed slots, preserves old failures and receipts, never scans Drive or mutates state',async()=>{
+  const stamp=async()=>[listCount,readCount,(await env.DB.prepare('SELECT total_changes() AS n').first()).n];
+  const before=await stamp();
+  const check=await history('verify');
+  assert.equal(check.entries[0].verification.status,'verified');
+  assert.equal(check.entries[1].verification.status,'failed');
+  assert.equal(check.entries[1].verification.error,'DRIVE_SYNC');
+  assert.equal(check.entries[0].id,check.entries[1].id);
+  assert.notEqual(check.entries[0].run,check.entries[1].run);
+  const source=await history('source');
+  assert(source.entries.some(x=>x.revision==='d'.repeat(40) && x.result==='saved'));
+  const first=await history('data');
+  assert.equal(first.entries.length,8);assert(first.before);
+  let page=first;
+  const runs=[];
+  for(let n=0;n<50;n++){
+    runs.push(...page.entries);
+    if(!page.before)break;
+    const next=await history('data',page.before);
+    assert(!next.before || next.before<page.before);
+    page=next;
+  }
+  assert.equal(runs.length,first.total);
+  assert(runs.some(x=>x.result==='failed'));
+  assert.equal(new Set(runs.filter(x=>x.run).map(x=>x.run)).size,runs.filter(x=>x.run).length);
+  assert.deepEqual(await stamp(),before);
+  const planKey='drive_backup_agent:'+tenant;
+  const readPlan=async()=>(await env.DB.prepare('SELECT value FROM meta WHERE key=?').bind(planKey).first()).value;
+  const raw=await readPlan();
+  const preUpgrade=JSON.parse(raw);delete preUpgrade.history;
+  const put=value=>env.DB.prepare('UPDATE meta SET value=? WHERE key=?').bind(value,planKey).run();
+  try{
+    await put(JSON.stringify(preUpgrade));
+    const old=await history('verify'),oldData=await history('data'),oldSource=await history('source');
+    assert.equal(old.total,preUpgrade.verification.issued);
+    assert.equal(old.entries[0].verification.status,'verified');
+    assert.equal(old.entries[1].verification.status,'failed');
+    assert.equal(oldData.entries[0].id,preUpgrade.last.id);
+    assert.equal(oldSource.entries[0].revision,preUpgrade.lastSource.revision);
+    assert.equal(await readPlan(),JSON.stringify(preUpgrade));
+  }finally{await put(raw);}
 });
 if(process.env.SYNTHETIC_DRIVE_LARGE==='1')test('restore 260 MiB without the previous 256 MiB limit',async()=>{
   const data=Buffer.alloc(5*1024*1024,3),etag=sha(data);
