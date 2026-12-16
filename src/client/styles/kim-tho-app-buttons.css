@@ -399,6 +399,93 @@
   opacity: 1;
 }
 
+/* Measure the workspace, including the effect of the desktop sidebar. */
+.settings-workspace {
+  container: settings / inline-size;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  background: var(--bg-page);
+}
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 24px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.settings-grid .kt-settings-tab {
+  min-width: 0;
+  min-height: 45px;
+  flex-shrink: 1;
+  white-space: normal;
+  line-height: 1.45;
+  text-align: left;
+  padding: 8px 11px;
+}
+.settings-workspace > div:first-child > div:first-child > div:first-child { flex-shrink: 0; }
+.settings-grid .kt-settings-tab svg { flex: none; }
+.settings-grid .kt-settings-tab span { min-width: 0; overflow-wrap: anywhere; }
+.settings-content { padding: 20px 24px 32px; overflow-wrap: anywhere; }
+.settings-alerts { max-width: 1000px; margin-inline: auto; }
+.settings-alerts > div { margin-inline: auto; }
+.backup-panel {
+  margin-bottom: 20px;
+  padding: clamp(14px, 2cqi, 24px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.backup-panel header, .backup-meta, .backup-panel aside div {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+.backup-panel header h3 { margin: 0; font-size: 16px; }
+.backup-panel header svg { color: var(--accent-primary); }
+.backup-panel header button { margin-inline-start: auto; min-height: 44px; min-width: 44px; }
+.backup-point { padding: 14px 16px; background: var(--bg-hover); border-radius: var(--radius-md); margin: 12px 0; }
+.backup-point > strong { display: block; font-size: 17px; }
+.backup-panel small, .backup-meta, .backup-panel dt, .backup-point > span { color: var(--text-secondary); font-size: 12px; }
+.backup-panel aside { color: var(--urgent-text); margin: 12px 0; }
+.backup-panel dl, .backup-panel ol { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); gap: 12px; }
+.backup-panel dd { margin: 0; font-weight: 600; }
+.backup-panel ol { list-style: none; padding: 0; }
+.backup-panel details, .backup-panel article { border-top: 1px solid var(--border-subtle); padding-block: 8px; }
+.backup-panel summary { font-weight: 600; cursor: pointer; padding-block: 10px; min-height: 44px; }
+.drive-schedule fieldset { margin: 14px 0; padding: 0; border: 0; min-width: 0; }
+.drive-schedule label { display: grid; min-width: 0; gap: 5px; font-weight: 600; }
+.drive-schedule .form-input { width: 100%; min-height: 44px; font-weight: 400; }
+.drive-schedule .drive-enable { display: flex; min-height: 48px; align-items: center; gap: 10px; margin-block: 5px; }
+.drive-enable input { accent-color: var(--accent-primary); width: 19px; height: 19px; }
+.drive-options { display: grid; gap: 12px; margin-top: 14px; grid-template-columns: repeat(auto-fit,minmax(min(170px,100%),1fr)); }
+.drive-schedule .kt-btn { min-height: 44px; white-space: normal; }
+.drive-state { background: var(--bg-hover); border-radius: 20px; padding: 3px 12px; font-size: 12px; }
+.settings-table-scroll { overflow-x: auto; }
+.settings-table-scroll table { min-width: 660px; }
+.settings-content input, .settings-content select { max-width: 100%; min-width: 0; }
+.settings-content form button[type=submit] { min-height: 44px; height: auto !important; white-space: normal; padding-block: 8px !important; }
+@container settings (max-width: 989px) { .settings-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@container settings (max-width: 790px) { .settings-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@container settings (max-width: 575px) {
+  .settings-grid { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 10px 12px; }
+  .settings-content { padding: 12px 12px 32px; }
+  .settings-workspace > div:first-child,
+  .settings-content > div > div:first-child,
+  .settings-content .form-group > div,
+  .settings-content .trash-header { flex-wrap: wrap; gap: 10px; }
+  .settings-content .kt-btn { white-space: normal; min-height: 44px; }
+}
+@container settings (max-width: 340px) { .settings-grid { grid-template-columns: 1fr; } }
+
 .kt-settings-tab {
   flex-shrink: 0;
   white-space: nowrap;

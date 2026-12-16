@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { NAV_GROUPS } from '../src/client/src/components/Sidebar.tsx';
-import { parseCurrentLocation, buildRouteUrl } from '../src/client/src/services/router.ts';
+import { allowedSettingsTab, settingsSections, parseCurrentLocation, buildRouteUrl } from '../src/client/src/services/router.ts';
 
 describe('Client Router & URL Management', () => {
   it.each(NAV_GROUPS.filter(group => ['incoming', 'outgoing', 'internal'].includes(group.id))
@@ -83,5 +83,17 @@ describe('Client Router & URL Management', () => {
       currentFilter: 'docs_incoming',
       selectedItem: { kind: 'document', data: { id: 'doc-001' } as any },
     })).toBe('/documents/doc-001');
+  });
+});
+
+describe('Settings access and deep links', () => {
+  it.each(settingsSections)('round trips %s without exposing admin content', tab => {
+    const url = buildRouteUrl({ viewMode: 'settings', currentFilter: 'settings_all', settingsSubTab: tab });
+    const section = parseCurrentLocation(url).settingsSubTab;
+    expect(allowedSettingsTab(section, true)).toBe(tab);
+    expect(allowedSettingsTab(section, false)).toBe(['users','audit','trash'].includes(tab) ? 'doc_types' : tab);
+  });
+  it.each(['/settings/%zz','/settings/oops','/settings/trash/more','/settings'])('recovers from %s', url => {
+    expect(allowedSettingsTab(parseCurrentLocation(url).settingsSubTab, true)).toBe('doc_types');
   });
 });

@@ -1,3 +1,5 @@
+import { readBackupStatus, type BackupEnv } from '../utils/backupStatus.ts';
+import { driveAdmin } from './driveBackup.ts';
 import { Hono } from 'hono';
 import * as fs from 'fs';
 import { requireAdmin } from './auth.ts';
@@ -11,6 +13,17 @@ import { numberRegisterStatements } from '../db/repository.ts';
 
 export const adminRouter = new Hono();
 adminRouter.use('*', requireAdmin);
+adminRouter.route('/drive-backup',driveAdmin);
+
+// Status is a private aggregate. No archive credentials are sent to the browser.
+adminRouter.get('/backup-status', async c => {
+  c.header('Cache-Control','no-store');
+  try {
+    return c.json(await readBackupStatus(c.env as BackupEnv));
+  } catch {
+    return c.json({code:'BACKUP_STATUS_UNAVAILABLE'},503);
+  }
+});
 
 // Uploads younger than this may still be waiting for their record to be saved
 const ORPHAN_GRACE_MS = 24 * 60 * 60 * 1000;

@@ -20,8 +20,9 @@ Một mã nguồn, hai Production. Dữ liệu, secret và cấu hình mỗi bê
 Sửa lỗi một lần, hai bên cùng nhận. Bên nào cần khác (tên, logo, menu, tính năng) thì dùng biến trong `wrangler.jsonc` theo từng env hoặc cài đặt trong `app_config`, không tách mã.
 
 ## Khi có migration D1 mới
-Workers Builds không chạy migration. Với **mỗi** database, theo thứ tự, **trước** khi merge/đẩy nhánh:
-deploy bảo trì (`--var MAINTENANCE_MODE:1`) → `wrangler d1 export` + ghi bookmark → `wrangler d1 migrations apply <db> --remote` → preflight → deploy thường.
+Workers Builds không chạy migration. Thực hiện [cổng PR09](DEPLOY_RUNBOOK.md) riêng cho từng hệ thống trước khi xét phát hành.
+Xác minh đích độc lập, bảo vệ nguồn, [sao lưu và thử khôi phục đầy đủ](BACKUP_RESTORE.md), chỉ nâng schema trên D1 đích đã duyệt.
+Giữ mọi dữ liệu mới để đối soát trước khi xin phép chuyển lưu lượng và mở ghi. Không áp migration tại chỗ lên nguồn.
 
 ## Không được
 - Đặt `STAGING_ALLOW_LOGIN_RETRIES` trên Production.

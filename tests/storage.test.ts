@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import { app } from '../src/server/index.ts';
+import { readBackupStatus } from '../src/server/utils/backupStatus.ts';
 import { store } from '../src/server/db/store.ts';
 import { getDatabase } from '../src/server/db/database.ts';
 import { UPLOADS_DIR } from '../src/server/utils/fileStorage.ts';
@@ -237,5 +238,47 @@ describe('D1/R2 reconciliation', () => {
     expect(fs.existsSync(orphan)).toBe(true);
     fs.unlinkSync(orphan);
     expect((await as('user_viewer', '/api/admin/storage-check')).status).toBe(403);
+  });
+});
+
+describe('Read-only backup health',()=>{
+  const tenant='document-manage';
+  const env=(raw:string|null)=>({ANDROID_TENANT:tenant,BACKUP_STATUS:{get:async (key:string)=>{
+    expect(key).toBe(tenant+'-status');
+    return raw;
+  }}});
+  const date='2026-01-01T00:00:00.000Z';
+  const raw={tenant,generatedAt:date,lastRun:date,reviewedAt:null,approved:false,rounds:Array(6).fill('CHƯA KIỂM CHỨNG'),
+    maxAgeHours:24,intervalHours:24,drillDays:30,copies:[{id:crypto.randomUUID(),tenant,last:date,environment:'local',
+      state:'verified',createdAt:date,verifiedAt:date,dataAt:date,error:'private-url',secret:'private-token'}]};
+  it('keeps status behind requireAdmin and does not cache',async()=>{
+    const route='/api/admin/backup-status';
+    expect((await as('user_viewer',route)).status).toBe(403);
+    const res=await admin(route);
+    expect(res.headers.get('Cache-Control')).toContain('no-store');
+    expect(await res.json()).toMatchObject({state:'unconfigured'});
+    const response=await app.request(route,{},env(JSON.stringify(raw)));
+    expect(response.status).toBe(200);
+    const text=await response.text();
+    expect(text).not.toContain('private-');
+    expect(JSON.parse(text).alerts).toEqual(['schedule','old','drill']);
+    expect((await app.request(route,{},env('unreadable'))).status).toBe(503);
+  });
+  it('distinguishes empty, wrong tenant, expired, copied and restored',async()=>{
+    expect((await readBackupStatus(env(null))).state).toBe('empty');
+    await expect(readBackupStatus(env(JSON.stringify({...raw,tenant:'bpnm'})))).rejects.toThrow();
+    const clock=Date.parse(date)+1000;
+    await expect(readBackupStatus(env(JSON.stringify({...raw,lastRun:'2099-01-01T00:00:00.000Z'})),clock)).rejects.toThrow();
+    await expect(readBackupStatus(env(JSON.stringify({...raw,copies:[...raw.copies,...raw.copies]})),clock)).rejects.toThrow();
+    expect(await readBackupStatus(env(JSON.stringify({...raw,copies:[],lastRun:null})),clock)).toMatchObject({state:'empty'});
+    const result=await readBackupStatus(env(JSON.stringify(raw)),clock);
+    expect(result).toMatchObject({alerts:['old','drill']});
+    const restored={...raw.copies[0],state:'restored',restoredAt:date,ms:120};
+    expect(await readBackupStatus(env(JSON.stringify({...raw,copies:[restored]})),clock)).toMatchObject({alerts:['drill']});
+    const newest={...raw.copies[0],id:crypto.randomUUID(),state:'created',dataAt:new Date(clock).toISOString()};
+    expect(await readBackupStatus(env(JSON.stringify({...raw,copies:[restored,newest],lastRun:newest.dataAt})),clock+86400000))
+      .toMatchObject({alerts:['old','drill'],approved:false});
+    expect(await readBackupStatus(env(JSON.stringify({...raw,copies:[{...restored,state:'excluded'}]})),clock))
+      .toMatchObject({alerts:['old','drill','failed']});
   });
 });

@@ -16,6 +16,7 @@ import { attachmentsRouter } from './routes/attachments.ts';
 import { trashRouter } from './routes/trash.ts';
 import { historyRouter } from './routes/history.ts';
 import { adminRouter } from './routes/admin.ts';
+import { driveAgent } from './routes/driveBackup.ts';
 import { importsRouter } from './routes/imports.ts';
 import { requests, store, StoreLeaseExpiredError } from './db/store.ts';
 import { getDatabase } from './db/database.ts';
@@ -73,6 +74,10 @@ app.use(
     onError: (c) => c.json({ error: 'Dữ liệu gửi lên quá lớn.', code: 'PAYLOAD_TOO_LARGE' }, 413),
   })
 );
+
+// Signed machine requests have their own authentication and atomic progress
+// checks. Avoid taking the interactive store lease for paged read-only exports.
+app.post('/api/drive-agent', async c => withSecurityHeaders(await driveAgent(c)));
 
 // Database middleware: refreshes the in-memory cache before the request (if another isolate wrote)
 // and commits this request's changes after it. See MemoryStore in db/store.ts.

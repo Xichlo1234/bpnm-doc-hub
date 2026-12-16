@@ -83,6 +83,7 @@ export const TrashView: React.FC<{ onChanged?: () => void }> = ({ onChanged }) =
             <Trash2 size={18} /> {t.trashTitle}
           </h2>
           <p>{t.trashSubtitle}</p>
+          <p>{t.backupReconNote}</p>
         </div>
         <button type="button" className="kt-btn kt-btn--sm" onClick={runCheck}>
           <ShieldCheck size={14} />
@@ -97,7 +98,7 @@ export const TrashView: React.FC<{ onChanged?: () => void }> = ({ onChanged }) =
             t.reconOk
           ) : (
             <>
-              {tf('reconMissing', { count: recon.missing.length })}; {tf('reconOrphans', { count: recon.orphans.length })}
+              {tf('reconMissing', { count: recon.missing.length })}; {tf('reconOrphans', { count: recon.orphans.length })} · {tf('reconPending', { count: recon.cleanup.pending })}
               {recon.missing.length > 0 && <pre className="recon-list">{recon.missing.join('\n')}</pre>}
               {recon.orphans.length > 0 && <pre className="recon-list">{recon.orphans.map((o) => o.key).join('\n')}</pre>}
             </>

@@ -24,7 +24,10 @@ import {
 import { api } from '../services/api.ts';
 import { UserManagerView } from './UserManagerView.tsx';
 import { AuditLogView } from './AuditLogView.tsx';
+import { BackupPanel } from './BackupPanel.tsx';
+import { DriveSchedule } from './DriveSchedule.tsx';
 import { TrashView } from './TrashView.tsx';
+import { allowedSettingsTab, type SettingsSubTab } from '../services/router.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useLanguage } from '../context/LanguageContext.tsx';
 import { seedLabel } from '../i18n/index.ts';
@@ -36,17 +39,7 @@ interface CategorySettingsViewProps {
   onSubTabChange?: (tab: SettingsSubTab) => void;
 }
 
-export type SettingsSubTab =
-  | 'doc_types'
-  | 'agencies'
-  | 'departments'
-  | 'personnel'
-  | 'contract_config'
-  | 'alert_settings'
-  | 'currencies'
-  | 'users'
-  | 'audit'
-  | 'trash';
+export type { SettingsSubTab };
 
 export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
   onRefreshGlobal,
@@ -56,23 +49,15 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
   const { language, t, tf } = useLanguage();
   const displaySeed = (val?: string) => seedLabel(language, val);
 
-  const validTabs = ['doc_types', 'agencies', 'departments', 'personnel', 'contract_config', 'alert_settings', 'currencies', 'users', 'audit', 'trash'];
-  const [activeTab, setActiveTab] = useState<SettingsSubTab>(
-    (initialSubTab && validTabs.includes(initialSubTab))
-      ? (initialSubTab as SettingsSubTab)
-      : 'doc_types'
-  );
-
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const activeTab = allowedSettingsTab(initialSubTab, isAdmin);
   useEffect(() => {
-    if (initialSubTab && validTabs.includes(initialSubTab)) {
-      setActiveTab(initialSubTab as SettingsSubTab);
-    }
-  }, [initialSubTab]);
-
-  const changeTab = (tab: SettingsSubTab) => {
-    setActiveTab(tab);
     setIsAdding(false);
     setEditingIndex(null);
+  }, [activeTab]);
+
+  const changeTab = (tab: SettingsSubTab) => {
     if (onSubTabChange) onSubTabChange(tab);
   };
   const [categories, setCategories] = useState<any>({
@@ -103,8 +88,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
   const [isAdding, setIsAdding] = useState(false);
   const [newItemValue, setNewItemValue] = useState<any>({});
 
-  const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+
   const [currencies, setCurrencies] = useState<CurrencyItem[]>([]);
   const [newCurrency, setNewCurrency] = useState<Partial<CurrencyItem>>({
     code: '',
@@ -247,16 +231,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
   };
 
   return (
-    <div
-      style={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        overflow: 'hidden',
-        background: 'var(--bg-page)',
-      }}
-    >
+    <div className="settings-workspace">
       {/* Header bar */}
       <div
         style={{
@@ -314,17 +289,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
         )}
       </div>
 
-      {/* Sub-tab Navigation */}
-      <div
-        style={{
-          display: 'flex',
-          gap: 6,
-          padding: '10px 24px',
-          background: 'var(--bg-surface)',
-          borderBottom: '1px solid var(--border-subtle)',
-          overflowX: 'auto',
-        }}
-      >
+      <nav className="settings-grid" aria-label={t.settingsReferenceCategoriesSystemConfiguration}>
         <button
           onClick={() => changeTab('doc_types')}
           className={`kt-settings-tab${activeTab === 'doc_types' ? ' active' : ''}`}
@@ -428,10 +393,9 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
             </button>
           </>
         )}
-      </div>
+      </nav>
 
-      {/* Main Content Area */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
+      <div className="settings-content" data-section={activeTab}>
         {/* TAB 1: Doc Types */}
         {activeTab === 'doc_types' && (
           <div
@@ -537,6 +501,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
               </div>
             )}
 
+            <div className="settings-table-scroll">
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-hover)' }}>
@@ -650,6 +615,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         )}
 
@@ -927,6 +893,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
               </div>
             )}
 
+            <div className="settings-table-scroll">
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-hover)' }}>
@@ -1037,6 +1004,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         )}
 
@@ -1168,6 +1136,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
               </div>
             )}
 
+            <div className="settings-table-scroll">
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-hover)' }}>
@@ -1316,12 +1285,13 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         )}
 
         {/* TAB 5: Contract Config & Storage */}
         {activeTab === 'contract_config' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: 20 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 400px), 1fr))', gap: 20 }}>
             {/* Contract Types Card */}
             <div
               style={{
@@ -1605,9 +1575,12 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
         {/* TAB 6: System Alert Settings */}
         {activeTab === 'alert_settings' && (
-          <div style={{ maxWidth: 680 }}>
+          <div className="settings-alerts">
+            {isAdmin && <BackupPanel />}
+            {isAdmin && <DriveSchedule />}
             <div
               style={{
+                maxWidth: 740,
                 background: 'var(--bg-surface)',
                 borderRadius: 'var(--radius-lg)',
                 border: '1px solid var(--border-subtle)',
@@ -1628,7 +1601,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
               </div>
 
               <form onSubmit={handleSaveSettings}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <fieldset disabled={!isAdmin} style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, border: 0, padding: 0 }}>
                   <div className="form-group">
                     <label className="form-label" style={{ fontWeight: 600 }}>
                       🔴 {t.settingsLevel1AlertThresholdUrgent}
@@ -1731,7 +1704,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
                       <span>{t.settingsSaveAlertSettings}</span>
                     </button>
                   </div>
-                </div>
+                </fieldset>
               </form>
             </div>
           </div>
@@ -1921,7 +1894,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
         {/* TAB: User Management */}
         {activeTab === 'users' && isAdmin && (
-          <div style={{ height: 'calc(100vh - 200px)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ height: 'max(480px, calc(100dvh - 320px))', display: 'flex', flexDirection: 'column' }}>
             <UserManagerView />
           </div>
         )}
@@ -1930,7 +1903,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
         {activeTab === 'trash' && isAdmin && <TrashView onChanged={onRefreshGlobal} />}
 
         {activeTab === 'audit' && isAdmin && (
-          <div style={{ height: 'calc(100vh - 200px)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ height: 'max(480px, calc(100dvh - 320px))', display: 'flex', flexDirection: 'column' }}>
             <AuditLogView />
           </div>
         )}

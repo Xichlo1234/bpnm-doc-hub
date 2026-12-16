@@ -940,6 +940,69 @@ srvPasswordTooShort,Mật khẩu phải có ít nhất {min} ký tự.,The passw
 srvPasswordNeedsLettersAndDigits,Mật khẩu phải chứa cả chữ và số.,The password must contain both letters and digits.,ពាក្យសម្ងាត់ត្រូវមានទាំងអក្សរ និងលេខ។
 srvRevisionConflict,Hồ sơ đã được người khác cập nhật trong lúc bạn chỉnh sửa. Vui lòng mở lại để xem bản mới nhất rồi sửa lại.,"Someone else updated this record while you were editing. Please reopen it to see the latest version, then edit again.",មាននរណាម្នាក់បានធ្វើបច្ចុប្បន្នភាពឯកសារនេះ ពេលអ្នកកំពុងកែសម្រួល។ សូមបើកម្តងទៀតដើម្បីមើលកំណែចុងក្រោយ ហើយកែសម្រួលម្តងទៀត។
 srvValidationFailed,Dữ liệu không hợp lệ ở các trường: {fields},Invalid data in fields: {fields},ទិន្នន័យមិនត្រឹមត្រូវនៅក្នុងវាល: {fields}
+backupTitle,Sao lưu & khôi phục,Backup & recovery,ការបម្រុងទុក និងការស្ដារឡើងវិញ
+backupReconNote,"Đối soát chỉ kiểm tra kho hiện tại. Liên kết Drive chỉ lưu địa chỉ, chưa sao chép tệp.",Reconciliation checks live storage only. Drive links save the URL only.,ការផ្ទៀងផ្ទាត់ពិនិត្យតែឃ្លាំងបច្ចុប្បន្ន។ តំណ Drive រក្សាទុកតែអាសយដ្ឋាន។
+reconPending,Tệp chờ dọn {count},Pending cleanup {count},ឯកសាររង់ចាំសម្អាត {count}
+backupUntil,Có thể khôi phục đến,Recoverable through,អាចស្ដារដល់
+backupNone,Chưa có bản được kiểm chứng phục hồi,No recovery-tested backup yet,មិនទាន់មានច្បាប់ចម្លងដែលបានសាកល្បងស្ដារ
+backupUnconfigured,Chưa cấu hình sổ kiểm chứng khôi phục độc lập. Lịch Google Drive được quản lý riêng bên dưới.,The independent recovery log is not configured. Google Drive schedules are managed separately below.,មិនទាន់កំណត់កំណត់ត្រាផ្ទៀងផ្ទាត់ការស្ដារឯករាជ្យ។ គ្រប់គ្រងកាលវិភាគ Google Drive ដាច់ដោយឡែកនៅខាងក្រោម។
+backupEmpty,Chưa có dữ liệu,No data yet,មិនទាន់មានទិន្នន័យ
+backupFailed,Không đọc được trạng thái,Status unavailable,មិនអាចអានស្ថានភាពបាន
+backupLastRun,Lần chạy gần nhất,Latest run,ការដំណើរការចុងក្រោយ
+backupVerified,Đã xác minh,Verified,បានផ្ទៀងផ្ទាត់
+backupRestored,Đã phục hồi thử,Recovery tested,បានសាកល្បងស្ដារ
+backupCreated,Đã tạo,Created,បានបង្កើត
+backupStarted,Đang tạo,In progress,កំពុងបង្កើត
+backupExcluded,Đã loại,Excluded,បានដកចេញ
+backupEvidence,Bằng chứng 6 vòng,Six review stages,ភស្តុតាងពិនិត្យ ៦ ជុំ
+backupHistory,Lịch sử từng bản,Backup history,ប្រវត្តិច្បាប់ចម្លង
+backupMetrics,{records} hồ sơ · {files} tệp · {size},{records} records · {files} files · {size},{records} សំណុំរឿង · {files} ឯកសារ · {size}
+backupLocal,Cục bộ · dữ liệu giả,Local · synthetic data,មូលដ្ឋាន · ទិន្នន័យសាកល្បង
+backupProtected,Đích phục hồi riêng,Isolated recovery environment,បរិស្ថានស្ដារដាច់ដោយឡែក
+backupTime,Thời gian phục hồi {seconds} giây,Recovery time {seconds} seconds,រយៈពេលស្ដារ {seconds} វិនាទី
+backupApproval,Nghiệm thu độc lập,Independent acceptance,ការអនុម័តឯករាជ្យ
+backupApproved,Đã phê duyệt quy trình,Process approved,បានអនុម័តដំណើរការ
+backupWaiting,Chờ duyệt,Pending approval,រង់ចាំការអនុម័ត
+backupUnknown,Chưa kiểm chứng,Unverified,មិនទាន់ផ្ទៀងផ្ទាត់
+backupPass,Đạt,Passed,ជាប់
+backupFail,Không đạt,Failed,មិនជាប់
+backupDue,Hạn diễn tập độc lập,Independent drill due,កាលកំណត់សាកល្បងឯករាជ្យ
+backupSchedule,Chưa ghi nhận lần chạy đúng hạn,Scheduled run missing,ខកខានកាលវិភាគ
+backupOld,Không có bản đã thử trong {hours} giờ qua,No recovery-tested copy in {hours} hours,គ្មានច្បាប់ចម្លងបានសាកល្បងក្នុង {hours} ម៉ោង
+backupDrill,Thiếu hoặc quá hạn diễn tập độc lập,Independent drill missing or overdue,មិនទាន់សាកល្បងឯករាជ្យ ឬហួសកំណត់
+backupIssue,Bản mới nhất gặp lỗi,Latest backup failed,ច្បាប់ចម្លងថ្មីបំផុតមានបញ្ហា
+backupScope,Kết quả diễn tập không cấp quyền chuyển hệ thống. Liên kết Drive trong chi tiết hồ sơ chỉ lưu địa chỉ.,A drill does not authorize cutover. Drive links on individual records save only the URL.,ការសាកល្បងមិនផ្តល់សិទ្ធិប្តូរប្រព័ន្ធទេ។ តំណ Drive ក្នុងឯកសាររក្សាទុកតែអាសយដ្ឋាន។
+driveTitle,Sao lưu tự động lên Google Drive,Automatic Google Drive backups,ការបម្រុងទុកស្វ័យប្រវត្តិទៅ Google Drive
+driveOn,Đang bật,On,បានបើក
+driveOff,Đang tắt,Off,បានបិទ
+driveExplanation,"Dán liên kết thư mục riêng tư mà tài khoản Google của bạn có quyền ghi. Apps Script kiểm tra lịch mỗi 5 phút, kể cả khi bạn tắt máy.","Paste a private folder link writable by your Google account. Apps Script checks the schedule every 5 minutes, even when your computer is off.",បិទភ្ជាប់តំណថតឯកជនដែលគណនី Google របស់អ្នកអាចសរសេរបាន។ Apps Script ពិនិត្យកាលវិភាគរៀងរាល់ ៥ នាទី ទោះបីជាបិទកុំព្យូទ័រក៏ដោយ។
+driveDestination,Thư mục nhận bản sao,Backup folder,ថតផ្ទុកច្បាប់បម្រុង
+driveInterval,Tần suất,Frequency,ភាពញឹកញាប់
+driveWeekday,Ngày trong tuần,Day of week,ថ្ងៃក្នុងសប្ដាហ៍
+driveTime,Giờ sao lưu,Backup time,ម៉ោងបម្រុងទុក
+driveMinute,Phút trong mỗi giờ,Minute of each hour,នាទីក្នុងមួយម៉ោង
+driveHourly,Hằng giờ,Hourly,រៀងរាល់ម៉ោង
+driveDaily,Hằng ngày,Daily,រៀងរាល់ថ្ងៃ
+driveWeekly,Hằng tuần,Weekly,រៀងរាល់សប្ដាហ៍
+driveEnable,Bật lịch sao lưu,Enable scheduled backups,បើកកាលវិភាគបម្រុងទុក
+driveSave,Lưu lịch,Save schedule,រក្សាទុកកាលវិភាគ
+driveNow,Yêu cầu sao lưu ngay,Request backup now,ស្នើសុំបម្រុងទុកឥឡូវនេះ
+driveSetup,Chưa kết nối. Bạn có thể lưu thư mục và lịch trước. Cần cấu hình khóa và cấp quyền cho Google Apps Script một lần để bật lịch.,Not connected. Save the folder and schedule now. Set up keys and authorize Google Apps Script once to enable backups.,មិនទាន់ភ្ជាប់។ រក្សាទុកថតនិងកាលវិភាគ រួចកំណត់សោ និងផ្តល់សិទ្ធិ Google Apps Script ម្តង។
+driveSaved,Đã lưu lịch Google Drive.,Google Drive schedule saved.,បានរក្សាទុកកាលវិភាគ Google Drive។
+driveQueued,Đang chờ Apps Script nhận yêu cầu ở lần kiểm tra tiếp theo.,Waiting for Apps Script to collect the request on its next check.,រង់ចាំ Apps Script ទទួលសំណើនៅពេលពិនិត្យបន្ទាប់។
+driveCopy,Lần chép lên Drive gần nhất,Last copy to Drive,ពេលចម្លងទៅ Drive ចុងក្រោយ
+driveUnverified,Đã chép lên Drive. Chưa có biên bản phục hồi cho bản này.,Copied to Drive. Recovery has not been confirmed for this copy.,បានចម្លងទៅ Drive។ មិនទាន់បញ្ជាក់ការស្ដារទេ។
+driveWaiting,Chưa nhận tín hiệu,Awaiting first check,មិនទាន់ទទួលសញ្ញា
+driveRunning,"Đang sao lưu, đã ghi {count} phần.","Backup in progress, {count} parts saved.",កំពុងបម្រុងទុក បានរក្សាទុក {count} ផ្នែក។
+driveStale,Đã quá 20 phút chưa nhận tín hiệu. Kiểm tra lịch và quyền Apps Script.,No signal for over 20 minutes. Check Apps Script triggers and permissions.,គ្មានសញ្ញាលើស ២០ នាទី។ ពិនិត្យកាលវិភាគ និងសិទ្ធិ Apps Script។
+driveFailure,Lỗi sao lưu Drive,Drive backup failed,ការបម្រុងទុក Drive បរាជ័យ
+driveInvalid,Hãy dán link thư mục dạng https://drive.google.com/drive/folders/…,Paste a folder link in the form https://drive.google.com/drive/folders/…,បិទភ្ជាប់តំណថតតាមទម្រង់ https://drive.google.com/drive/folders/…
+driveScheduleFailed,Không lưu được yêu cầu. Đọc lại trạng thái trước khi thử lại.,Could not save this request. Refresh before retrying.,មិនអាចរក្សាទុកសំណើបាន។ សូមផ្ទុកឡើងវិញ។
+driveConflict,Quản trị viên khác đã cập nhật lịch. Hãy đọc lại trạng thái.,The schedule has changed. Refresh and review it.,កាលវិភាគបានផ្លាស់ប្ដូរ។ សូមផ្ទុកឡើងវិញ។
+driveCancelPending,Lưu lịch mới sẽ hủy lần sao lưu đang chạy hoặc đang chờ. Tiếp tục?,Saving cancels the pending or active backup. Continue?,ការរក្សាទុកនឹងបោះបង់ការបម្រុងទុកបច្ចុប្បន្ន។ បន្តឬទេ?
+driveDiscard,Bỏ thay đổi chưa lưu để đọc lại lịch?,Discard unsaved schedule changes?,បោះបង់ការផ្លាស់ប្ដូរដែលមិនទាន់រក្សាទុកឬទេ?
+backupRound,Vòng {number},Stage {number},ជុំទី {number}
+backupRetry,Đọc lại trạng thái,Refresh status,អានស្ថានភាពម្តងទៀត
 seed:Công văn,Công văn,Official Letter (Công văn),លិខិតផ្លូវការ
 seed:Văn bản hành chính giao dịch chính thức,Văn bản hành chính giao dịch chính thức,Official administrative correspondence,លិខិតរដ្ឋបាលផ្លូវការ
 seed:Quyết định,Quyết định,Decision (Quyết định),សេចក្តីសម្រេច

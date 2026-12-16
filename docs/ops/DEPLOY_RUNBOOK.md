@@ -143,7 +143,7 @@ xoá), static assets (vẫn phục vụ giao diện, giao diện hiện thông b
 
 ## 1. Khoá ghi: deploy bản mới ở chế độ bảo trì
 ```bash
-npm run preflight:remote                               # chỉ đọc; ghi lại số bản ghi, dừng nếu có "CHẶN:"
+npm run preflight:remote -- --tenant "$TENANT"                               # chỉ đọc; ghi lại số bản ghi, dừng nếu có "CHẶN:"
 git rev-parse HEAD                                     # = SHA ở mục 0
 npm run build && npx wrangler deploy --var MAINTENANCE_MODE:1
 npx wrangler deployments list                          # bản mới nhận 100% lưu lượng (không gradual rollout)
@@ -176,24 +176,11 @@ npx wrangler tail --format pretty                       # (tuỳ chọn) chỉ t
 ```
 
 ## 3. Sao lưu và diễn tập phục hồi (bắt buộc)
-```bash
-mkdir -p backups
-backup_dir="$(mktemp -d backups/d1-pre-deploy.XXXXXX)"
-d1_backup="$backup_dir/d1.sql"
-npx wrangler d1 export bpnm-doc-hub-db --remote --output "$d1_backup"
-npx wrangler d1 time-travel info bpnm-doc-hub-db        # ghi lại bookmark/thời điểm
-```
-R2: sao chép (không xoá gì) sang bucket sao lưu theo `BACKUP_RESTORE.md`; so số object và tổng dung lượng.
 
-**Diễn tập phục hồi (cục bộ, không đụng Production):**
-```bash
-# Dùng đúng đường dẫn d1_backup vừa export ở trên.
-restore_dir="$(mktemp -d)"
-sqlite3 -bail "$restore_dir/restore-check.db" < "$d1_backup"
-node scripts/preflight.mjs --file "$restore_dir/restore-check.db" # số bản ghi phải khớp mục 1
-```
-Mở một vài object R2 trong bucket sao lưu (tải được, đúng kích thước). **Dừng** nếu bản phục hồi
-không mở được hoặc số bản ghi lệch.
+Theo [quy trình sáu vòng](BACKUP_RESTORE.md) cho đúng tenant. Lưu cả D1, R2 và bookmark nếu có.
+Xác minh từng byte từ kho độc lập rồi mở hồ sơ có phân quyền và tải đúng cả tệp cũ trên đích riêng.
+Giữ mốc, mã bản và bằng chứng ngoài hệ thống. Dừng khi thiếu bất kỳ bằng chứng bắt buộc nào.
+Không mở dữ liệu thật trên máy cá nhân. Đối chiếu với các cổng PR09 trước khi quyết định chuyển hệ thống.
 
 ## 4. Migration theo thứ tự từ đúng SHA
 ```bash
@@ -215,7 +202,7 @@ migration đã thành công nên có thể chạy lại lệnh sau khi xử lý 
 
 ## 5. Kiểm tra toàn vẹn (vẫn bảo trì, chỉ đọc)
 ```bash
-npm run preflight:remote          # không "CHẶN:", không "Chờ áp dụng"
+npm run preflight:remote -- --tenant "$TENANT"          # không "CHẶN:", không "Chờ áp dụng"
 npx wrangler d1 execute bpnm-doc-hub-db --remote --command "PRAGMA integrity_check"   # kỳ vọng: ok
 npx wrangler d1 execute bpnm-doc-hub-db --remote --command "SELECT (SELECT COUNT(*) FROM documents) d, (SELECT COUNT(*) FROM contracts) c, (SELECT COUNT(*) FROM partners) p, (SELECT COUNT(*) FROM users) u"
 ```
@@ -263,16 +250,15 @@ chạy lại chúng làm tái xuất hiện lỗi bảo mật và ghi hồ sơ *
    Schema mới chỉ thêm bảng/cột nên các bản từ mốc an toàn trở đi đều dùng được.
 4. **Nếu lỡ chạy một bản cũ hơn mốc an toàn** (dù chỉ vài phút):
    - deploy lại bản ≥ mốc an toàn ngay;
-   - `npm run preflight:remote` → xem `unregistered_numbers` (hồ sơ bản cũ đã ghi mà không đăng ký số);
+   - `npm run preflight:remote -- --tenant "$TENANT"` → xem `unregistered_numbers` (hồ sơ bản cũ đã ghi mà không đăng ký số);
    - `POST /api/admin/number-registry/reconcile` (chạy thử) → xem `missing` và `conflicts` → `?apply=1`
      để đăng ký bổ sung. Số trùng (`conflicts`) **không** được gán lại tự động: rà soát và đổi số thủ công
      qua form sửa;
    - Thiết lập → Thùng rác → **Chạy đối soát** và `POST /api/admin/storage-cleanup` (tệp chờ xoá).
-5. **Dữ liệu:** thường không cần khôi phục. Chỉ khi dữ liệu hỏng: phục hồi theo `BACKUP_RESTORE.md`
-   (Time Travel về thời điểm mục 3, hoặc nạp bản `.sql` vào database mới). Không xoá bảng mới.
+5. **Dữ liệu** theo [quy trình phục hồi ra đích riêng](BACKUP_RESTORE.md), giữ nguyên hai nguồn. Không quay lui tại chỗ.
 6. Ghi lại sự cố, SHA, Version ID, thời điểm vào `docs/WORKLOG.md`.
 
 ## 8. Vận hành định kỳ
-- Hằng ngày: sao lưu D1; `POST /api/admin/storage-cleanup` để thử lại các lần xoá tệp R2 bị lỗi
+- Hằng ngày sao lưu D1 và R2. Tách lịch này khỏi việc duyệt chạy `POST /api/admin/storage-cleanup` để thử lại các lần xoá tệp R2 bị lỗi
   (`storage_cleanup.status = 'pending'`, có `attempts` và `last_error`).
 - Hằng tuần: Thiết lập → Thùng rác → **Chạy đối soát**.
