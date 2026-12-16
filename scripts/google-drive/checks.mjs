@@ -299,6 +299,7 @@ test('source alone uses the existing trigger once per release and never touches 
   await runGoogle();
   assert.equal(readdirSync(dest).length,n+1);
   const after=await get();
+  assert.equal(after.lastSource.id,src.id);
   for(const key of ['enabled','frequency','time','weekday'])assert.equal(after[key],plan[key]);
   const path=join(from,'000000.sgb'),b=readFileSync(path);
   writeFileSync(path,Buffer.alloc(b.length));
@@ -307,8 +308,11 @@ test('source alone uses the existing trigger once per release and never touches 
 });
 
 test('asset corruption, failed Drive writes and pending changes cannot replace the last source',async()=>{
-  const {lastSource,revision}=await get();
   const d=deploy('b'.repeat(40));
+  // A rollback displays its own archived copy. A previously unseen release
+  // displays the most recent success until the new version has been verified.
+  const {lastSource,revision}=await get();
+  assert.equal(lastSource.revision,'a'.repeat(40));
   writeFileSync(join(assets,'drive-build',d.parts[0].name),Buffer.alloc(96));
   await assert.rejects(runGoogle(),/AGENT_HTTP_422/);
   assert.equal((await get()).sourceError,'SOURCE_ASSET');
@@ -344,8 +348,21 @@ test('Windows saves approved Git inputs once, refuses unexpected content and pre
   const root=join(base,'local-disk');
   mkdirSync(root);
   const archive=packSource(commit);
-  assert(archive.includes('src/server/worker.ts') && archive.includes('scripts/google-drive/restore.mjs'));
-  assert(!archive.includes('data/app.db\0') && !archive.includes('data/uploads/fixture'));
+  // Inspect the central directory rather than matching text in source files.
+  const eocd=archive.length-22-40;
+  assert.equal(archive.readUInt32LE(eocd),0x06054b50);
+  let pos=archive.readUInt32LE(eocd+16);
+  const names=[];
+  while(pos<eocd){
+    assert.equal(archive.readUInt32LE(pos),0x02014b50);
+    const end=pos+46+archive.readUInt16LE(pos+28);
+    names.push(archive.toString('utf8',pos+46,end));
+    pos=end+archive.readUInt16LE(pos+30)+archive.readUInt16LE(pos+32);
+  }
+  assert.equal(pos,eocd);
+  assert.equal(names.length,archive.readUInt16LE(eocd+10));
+  assert(names.includes('src/server/worker.ts') && names.includes('scripts/google-drive/restore.mjs'));
+  assert(!names.some(name=>/^(data|dist|\.git|node_modules)\/|\/\.env|\.db$|\.hex$/i.test(name)));
   assert.throws(()=>packSource('--help'),/Invalid release/);
   const request={tenant,root,revision:commit,hash:sha(archive)};
   assert.throws(()=>saveRelease({...request,tenant:'wrong'},()=>archive),/WRONG_TENANT/);
