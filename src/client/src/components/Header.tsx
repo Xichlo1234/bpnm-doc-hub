@@ -21,6 +21,7 @@ import { useLanguage } from '../context/LanguageContext.tsx';
 import { LANGUAGE_NAMES } from '../i18n/index.ts';
 import { api } from '../services/api.ts';
 import { formatNotificationTime } from '../utils/dateTime.ts';
+import { driveStatus } from '../utils/driveStatus.ts';
 import { ChangePasswordView } from './ChangePasswordView.tsx';
 
 export type ViewMode = 'home' | 'split' | 'contract_table' | 'doc_table' | 'partners' | 'settings' | 'guide' | 'install';
@@ -56,7 +57,9 @@ export const Header: React.FC<HeaderProps> = ({
 
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [driveAlert, setDriveAlert] = useState<string>();
+  const [driveIssue, setDriveIssue] = useState<string>();
+  const driveAlert = user?.role === 'admin' ? driveIssue : undefined;
+  const drive = driveStatus(t, driveAlert);
   const badgeCount = unreadCount + Number(!!driveAlert);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
@@ -67,20 +70,31 @@ export const Header: React.FC<HeaderProps> = ({
   const userPanelId = useId();
   const notificationPanelId = useId();
 
-  const fetchNotifications = async () => {
-    try {
-      const res = await api.getNotifications();
-      setNotifications(res.notifications || []);
-      setDriveAlert(res.driveAlert);
-      setUnreadCount(res.unreadCount || 0);
-    } catch (_e) {}
-  };
-
   useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 15000); // Polling every 15s
-    return () => clearInterval(interval);
-  }, []);
+    let active=true, reading=false;
+    const fetchNotifications = async () => {
+      if(reading)return;
+      reading=true;
+      try {
+        const res = await api.getNotifications();
+        if (!active) return;
+        setNotifications(res.notifications || []);
+        setDriveIssue(res.driveAlert);
+        setUnreadCount(res.unreadCount || 0);
+      } catch {
+        if(active)setDriveIssue('DRIVE_UNAVAILABLE');
+      } finally { reading=false; }
+    };
+    setDriveIssue(undefined);
+    void fetchNotifications();
+    const interval = setInterval(fetchNotifications, 15000);
+    window.addEventListener('online',fetchNotifications);
+    return () => {
+      active=false;
+      window.removeEventListener('online',fetchNotifications);
+      clearInterval(interval);
+    };
+  }, [user?.id]);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -166,7 +180,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             className="kt-icon"
             onClick={() => { setIsNotifOpen((open) => !open); setIsUserMenuOpen(false); }}
-            title={t.notificationsTitle}
+            title={driveAlert ? t.driveAlert + ' · ' + drive.label : t.notificationsTitle}
             aria-label={driveAlert ? t.notificationsTitle + ' · ' + t.driveAlert : t.notificationsTitle}
             aria-expanded={isNotifOpen}
             aria-controls={isNotifOpen ? notificationPanelId : undefined}
@@ -256,9 +270,8 @@ export const Header: React.FC<HeaderProps> = ({
 
               <div style={{ overflowY: 'auto', overflowX: 'hidden', maxHeight: 390, padding: '4px 0', whiteSpace: 'normal' }}>
                 {driveAlert && <a className="drive-notification" href="/settings/alert_settings#drive-heading">
-                  <strong>{t.driveAlert}</strong>
-                  <span>{driveAlert==='NO_SIGNAL'?t.driveStale:driveAlert==='NO_PROGRESS'?t.driveStalled:
-                    driveAlert==='NOT_CONFIGURED'?t.driveSetup:t.driveCheck} · {driveAlert}</span>
+                  <strong>Google Drive · {drive.label}</strong>
+                  <span>{drive.hint}</span>
                 </a>}
                 {!driveAlert && notifications.length === 0 ? (
                   <div style={{ padding: '30px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>

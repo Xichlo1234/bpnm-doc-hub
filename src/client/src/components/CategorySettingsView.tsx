@@ -25,7 +25,7 @@ import { api } from '../services/api.ts';
 import { UserManagerView } from './UserManagerView.tsx';
 import { AuditLogView } from './AuditLogView.tsx';
 import { BackupPanel } from './BackupPanel.tsx';
-import { DriveSchedule } from './DriveSchedule.tsx';
+import { DriveSchedule, DriveSignal, useDriveMonitor } from './DriveSchedule.tsx';
 import { TrashView } from './TrashView.tsx';
 import { allowedSettingsTab, type SettingsSubTab } from '../services/router.ts';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -51,6 +51,7 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
 
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const drive=useDriveMonitor(isAdmin);
   const activeTab = allowedSettingsTab(initialSubTab, isAdmin);
   useEffect(() => {
     setIsAdding(false);
@@ -268,6 +269,10 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
           </div>
         </div>
 
+        {isAdmin && <DriveSignal monitor={drive} open={()=>{
+          changeTab('alert_settings');
+          requestAnimationFrame(()=>document.getElementById('drive-heading')?.scrollIntoView());
+        }}/>}
         {statusMessage && (
           <div
             style={{
@@ -1576,8 +1581,8 @@ export const CategorySettingsView: React.FC<CategorySettingsViewProps> = ({
         {/* TAB 6: System Alert Settings */}
         {activeTab === 'alert_settings' && (
           <div className="settings-alerts">
+            {isAdmin && <DriveSchedule monitor={drive}/>}
             {isAdmin && <BackupPanel />}
-            {isAdmin && <DriveSchedule />}
             <div
               style={{
                 maxWidth: 740,

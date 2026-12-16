@@ -60,23 +60,27 @@ async function commit({db,key,old,state}:Current){
   need(result,'PLAN_CONFLICT');
 }
 const pendingId=(s:State)=>s.job?.id || (s.manual?'queue':s.sourcePending?'source':'');
-export function driveWarning(s:Pick<State,'folderUrl'|'heartbeat'|'changed'|'job'|'lastStep'|'error'|'sourceError'>,now=Date.now()){
-  if(!s.folderUrl)return;
+type SignalState=Pick<State,'folderUrl'|'heartbeat'|'job'|'lastStep'|'error'|'sourceError'>;
+// Only a signed "ready" after a successful folder check is a heartbeat.
+// Saving a plan, polling, or copying an older release is not a connection test.
+export function driveWarning(s:SignalState,now=Date.now(),configured=true){
+  if(!configured)return 'NOT_CONFIGURED';
+  if(!s.folderUrl)return 'NO_FOLDER';
   for(const error of [s.error,s.sourceError]){
     if(error && ['DRIVE_ACCESS','DRIVE_WRITE','DRIVE_READBACK'].includes(error))return error;
   }
-  if(now-(s.heartbeat??s.changed)>20*60000)return 'NO_SIGNAL';
-  if(s.job && now-(s.lastStep??s.job.started)>20*60000)return 'NO_PROGRESS';
+  if(!s.heartbeat)return 'WAITING_FOR_SIGNAL';
+  if(now-s.heartbeat>=20*60000)return 'NO_SIGNAL';
+  if(now-s.heartbeat>=10*60000)return 'SIGNAL_DELAYED';
+  if(s.job && now-(s.lastStep??s.job.started)>=20*60000)return 'NO_PROGRESS';
   return s.error || s.sourceError;
 }
 
 // Returned only to admins through the existing notification feed. Never persist
 // duplicate alerts, folder IDs or any signed URL in notification history.
 export async function driveNotification(env:DriveEnv){
-  if(!env?.DB)return;
+  if(!env || !isReady(env))return 'NOT_CONFIGURED';
   const {state}=await current(env);
-  if(!state.folderUrl)return;
-  if(!isReady(env))return 'NOT_CONFIGURED';
   return driveWarning(state);
 }
 
@@ -91,7 +95,7 @@ function view(state:State,env:DriveEnv){
     tenant:env.ANDROID_TENANT,configured:isReady(env),changed:state.changed,
     includeSource:state.includeSource!==false,sourceVersion:sourceVersion()?.revision,
     lastSource:archived(state,driveFolderId(folderUrl))??state.lastSource,sourcePending:!!state.sourcePending,sourceError:state.sourceError,
-    sourceFailedAt:state.sourceFailedAt,warning:driveWarning(state),
+    sourceFailedAt:state.sourceFailedAt,warning:driveWarning(state,Date.now(),isReady(env)),
     running:job?{id:job.id,started:job.started,parts:job.index,source:!!job.source,files:job.pos.count,
       bytes:job.pos.bytes,phase:job.pos.phase}:null};
 }

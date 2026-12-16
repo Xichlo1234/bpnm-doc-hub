@@ -1,44 +1,100 @@
-import React, { useEffect, useState } from 'react';
-import { CalendarClock, CloudUpload, RefreshCw } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, CloudUpload, RefreshCw } from 'lucide-react';
 import type { DrivePreferences, DriveView } from '../../../server/routes/driveBackup.ts';
 import { api } from '../services/api.ts';
 import { useLanguage } from '../context/LanguageContext.tsx';
 import { formatSystemDateTime } from '../utils/dateTime.ts';
 import { formatFileSize } from '../utils/fileSize.ts';
+import { driveStatus } from '../utils/driveStatus.ts';
 
 const date=(t?:number)=>t?formatSystemDateTime(new Date(t).toISOString()):'—';
 const plan=({folderUrl,frequency,weekday,time,revision,enabled,includeSource}:DriveView):DrivePreferences=>
   ({folderUrl,frequency,weekday,time,revision,enabled,includeSource});
 
-export function DriveSchedule(){
-  const {t,tf,language}=useLanguage();
+// Keep one observer across all management tabs. A late GET must not replace a
+// newer save, or give a false green status after the browser goes offline.
+export function useDriveMonitor(admin:boolean){
   const [saved,setSaved]=useState<DriveView>();
-  const [form,setForm]=useState<DrivePreferences>();
+  const [unavailable,setUnavailable]=useState(false);
+  const request=useRef(0);
+  const accept=useCallback((data:DriveView)=>{
+    request.current++;
+    setSaved(data);
+    setUnavailable(false);
+  },[]);
+  const refresh=useCallback(async()=>{
+    if(!admin)return;
+    const id=++request.current;
+    try{
+      const result=await api.driveSchedule();
+      if(id===request.current)accept(result);
+    }catch{if(id===request.current)setUnavailable(true);}
+  },[admin,accept]);
+  const running=!!saved?.running;
+  useEffect(()=>{
+    if(!admin){setSaved(undefined);setUnavailable(false);return;}
+    function offline(){request.current++;setUnavailable(true);}
+    void refresh();
+    const timer=setInterval(refresh,running?10000:30000);
+    window.addEventListener('offline',offline);
+    window.addEventListener('online',refresh);
+    window.addEventListener('focus',refresh);
+    return ()=>{
+      request.current++;
+      clearInterval(timer);
+      window.removeEventListener('offline',offline);
+      window.removeEventListener('online',refresh);
+      window.removeEventListener('focus',refresh);
+    };
+  },[admin,refresh,running]);
+  // Never display "connected" from an empty or older response without proof.
+  const warning=unavailable?'DRIVE_UNAVAILABLE':saved?.warning ??
+    (saved && (!saved.configured?'NOT_CONFIGURED':!saved.folderUrl?'NO_FOLDER':!saved.heartbeat?'WAITING_FOR_SIGNAL':undefined));
+  return {saved,warning,refresh,accept,unavailable};
+}
+
+type Monitor=ReturnType<typeof useDriveMonitor>;
+export function DriveSignal({monitor,open}:{monitor:Monitor;open?:()=>void}){
+  const {t}=useLanguage();
+  const {saved,warning}=monitor;
+  const loading=!saved && !warning;
+  const state=driveStatus(t,warning);
+  const text=loading?t.driveChecking:state.label;
+  const tone=loading?'loading':!warning?'ok':warning==='SIGNAL_DELAYED'?'delayed':'warning';
+  const icon=loading?<RefreshCw size={17}/>:warning?<AlertTriangle size={18}/>:<CheckCircle2 size={18}/>;
+  const content=<>
+    {icon}
+    <span>
+      <strong>Google Drive · {text}</strong>
+      {saved?.heartbeat && <small>{t.driveLastSignal} · {date(saved.heartbeat)} (UTC+7)</small>}
+      {!open && warning && <span className="drive-hint">{state.hint}</span>}
+    </span>
+  </>;
+  if(open)return <button type="button" className="drive-signal drive-shortcut" data-tone={tone}
+    onClick={open} title={t.driveTitle}>
+    {content}<ChevronRight size={17} aria-hidden="true"/>
+  </button>;
+  return <div className="drive-signal drive-detail" data-tone={tone} role={warning?'alert':'status'}>
+    {content}
+  </div>;
+}
+
+export function DriveSchedule({monitor}:{monitor:Monitor}){
+  const {t,tf,language}=useLanguage();
+  const {saved,unavailable}=monitor;
+  const [draft,setDraft]=useState<DrivePreferences>();
+  const form=draft??(saved && plan(saved));
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
   const [error,setError]=useState('');
-  const [refresh,setRefresh]=useState(0);
   const dirty=!!(form && saved && JSON.stringify(form)!==JSON.stringify(plan(saved)));
   const change=(next:Partial<DrivePreferences>)=>{
-    if(form)setForm({...form,...next});
+    if(form)setDraft({...form,...next});
     setError('');setNotice('');
   };
   useEffect(()=>{
-    if(busy)return;
-    let active=true;
-    async function read(){
-      try{
-        const data=await api.driveSchedule();
-        if(active){
-          setSaved(data);
-          if(!dirty){setForm(plan(data));setError('');}
-        }
-      }catch{if(active)setError(t.backupFailed);}
-    }
-    void read();
-    const timer=setInterval(read,saved?.running?10000:30000);
-    return ()=>{active=false;clearInterval(timer);};
-  },[busy,dirty,refresh,language,!!saved?.running]);
+    if(location.hash==='#drive-heading')document.getElementById('drive-heading')?.scrollIntoView();
+  },[]);
   const pending=saved?.running?.id || (saved?.manual?'queue':saved?.sourcePending?'source':undefined);
   async function submit(action:'save'|'queue'|'source'){
     if(!form || busy)return;
@@ -46,7 +102,7 @@ export function DriveSchedule(){
     setBusy(true);setError('');setNotice('');
     try{
       const result=await api.driveSchedule(action==='save'?{action,plan:form,cancel:pending}:{action,revision:form.revision});
-      setSaved(result);setForm(plan(result));setNotice(action==='save'?t.driveSaved:'');
+      monitor.accept(result);setDraft(undefined);setNotice(action==='save'?t.driveSaved:'');
     }catch(e){
       const code=e instanceof Error?e.message:'';
       setError(code==='JOB_BUSY'?t.driveBusy:code==='BAD_FOLDER'?t.driveInvalid:code==='PLAN_CONFLICT'?t.driveConflict:
@@ -64,10 +120,11 @@ export function DriveSchedule(){
       <h3 id="drive-heading">{t.driveTitle}</h3>
       {saved && <span className="drive-state">{saved.enabled?t.driveOn:t.driveOff}</span>}
       <button type="button" className="kt-icon" disabled={busy} title={t.backupRetry} aria-label={t.backupRetry}
-        onClick={()=>{if(!dirty || window.confirm(t.driveDiscard)){setNotice('');setForm(undefined);setRefresh(n=>n+1);}}}>
+        onClick={()=>{if(!dirty || window.confirm(t.driveDiscard)){setNotice('');setError('');setDraft(undefined);void monitor.refresh();}}}>
         <RefreshCw size={15}/>
       </button>
     </header>
+    <DriveSignal monitor={monitor}/>
     {form && saved && <>
       <p>{t.driveExplanation}</p>
       <fieldset disabled={busy}>
@@ -117,28 +174,23 @@ export function DriveSchedule(){
           </div>}
         </div>
         <div className="backup-meta">
-          <button type="button" className="kt-btn kt-btn--primary" disabled={!dirty || !form.time || (form.enabled && !form.folderUrl.trim())}
+          <button type="button" className="kt-btn kt-btn--primary" disabled={unavailable || !dirty || !form.time || (form.enabled && !form.folderUrl.trim())}
             onClick={()=>submit('save')}>{t.driveSave}</button>
           <button type="button" className="kt-btn kt-btn--secondary" onClick={()=>submit('queue')}
-            disabled={dirty || !saved.configured || !saved.folderUrl || !!pending}>
+            disabled={unavailable || dirty || !saved.configured || !saved.folderUrl || !!pending}>
             <CloudUpload size={16}/>{t.driveNow}
           </button>
           {saved.sourceVersion && !sourceCurrent && <button type="button" className="kt-btn kt-btn--secondary"
-            disabled={dirty || !saved.configured || !saved.folderUrl || !!pending} onClick={()=>submit('source')}>
+            disabled={unavailable || dirty || !saved.configured || !saved.folderUrl || !!pending} onClick={()=>submit('source')}>
             {t.driveSourceNow}
           </button>}
         </div>
       </fieldset>
       {dirty && <p>{t.driveUnsaved}</p>}
-      {!saved.configured?<p>{t.driveSetup}</p>:<dl>
-        <div><dt>Google Apps Script</dt><dd>{saved.heartbeat?date(saved.heartbeat):t.driveWaiting}</dd></div>
+      {saved.configured && <dl>
         <div><dt>{t.driveCopy}</dt><dd>{date(last?.completed)}</dd></div>
         <div><dt>{t.driveSourceCopy}</dt><dd>{date(source?.completed)}</dd></div>
       </dl>}
-      {saved.warning && <aside role="alert">
-        <strong>{t.driveAlert}</strong> · {saved.warning==='NO_SIGNAL'?t.driveStale:
-          saved.warning==='NO_PROGRESS'?t.driveStalled:t.driveCheck}
-      </aside>}
       {saved.running && <p role="status">{saved.running.source && t.driveSourceCopy+' · '}{tf('driveRunning',{count:saved.running.parts})}</p>}
       {!saved.running && pending && <p role="status">{t.driveQueued}</p>}
       {saved.error && <aside role="alert">{t.driveFailure} · {date(saved.failedAt)} · {saved.error}</aside>}
