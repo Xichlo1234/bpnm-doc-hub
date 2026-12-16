@@ -467,10 +467,10 @@ export const ContractTableView: React.FC<ContractTableViewProps> = ({
                   {t.contractNumber} <ArrowUpDown size={12} />
                 </div>
               </th>
-              <th style={{ minWidth: 220 }}>
+              <th style={{ minWidth: 185 }}>
                 {t.contractTitleCol}
               </th>
-              <th style={{ minWidth: 160 }}>
+              <th style={{ minWidth: 140 }}>
                 {t.partnerBCol}
               </th>
               <th>{t.departmentCol}</th>
