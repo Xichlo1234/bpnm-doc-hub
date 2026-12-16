@@ -1,4 +1,5 @@
 import { readBackupStatus, type BackupEnv } from '../utils/backupStatus.ts';
+import { driveAdmin } from './driveBackup.ts';
 import { Hono } from 'hono';
 import * as fs from 'fs';
 import { requireAdmin } from './auth.ts';
@@ -12,8 +13,9 @@ import { numberRegisterStatements } from '../db/repository.ts';
 
 export const adminRouter = new Hono();
 adminRouter.use('*', requireAdmin);
+adminRouter.route('/drive-backup',driveAdmin);
 
-// Private aggregate only. The Worker has no archive, restore or signing credentials.
+// Status is a private aggregate. No archive credentials are sent to the browser.
 adminRouter.get('/backup-status', async c => {
   c.header('Cache-Control','no-store');
   try {

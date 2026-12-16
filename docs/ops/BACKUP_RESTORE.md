@@ -1,5 +1,9 @@
 # Sao lưu và phục hồi SGII và BPNM
 
+**Muốn dán link và đặt lịch trong ứng dụng?** Xem [Sao lưu tự động lên Google Drive bằng Apps Script](GOOGLE_DRIVE.md).
+Google thực hiện lịch và lưu bản mã trên Drive. Các lệnh kho riêng, lịch cron ngoài ứng dụng và KV dưới đây thuộc quy trình khác.
+Không bật đồng thời hai lịch ngoài ý muốn. Các yêu cầu đối chiếu và duyệt phục hồi vẫn áp dụng.
+
 > **Đã thử với dữ liệu giả, chưa kiểm chứng bản sao thật.** Chưa cấp quyền chuyển lưu lượng. Lịch, cảnh báo ra ngoài, kho độc lập, phê duyệt và thử Cloudflare đều chưa bật trong repo.
 
 ## Phạm vi và định danh

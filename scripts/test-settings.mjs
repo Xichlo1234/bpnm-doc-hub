@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 const before = process.argv.includes('--before');
 const sizes = [[1920,1080],[1366,768],[1280,720],[1024,768],[768,1024],[390,844],[320,568]];
 const tabs = ['doc_types','agencies','departments','personnel','contract_config','alert_settings','currencies','users','audit','trash'];
-const out = 'docs/design/recovery-admin/' + (before ? 'before' : 'after');
+const out = process.env.SETTINGS_EVIDENCE_DIR || 'docs/design/recovery-admin/' + (before ? 'before' : 'after');
 mkdirSync(out, {recursive:true});
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'sgii-test-data-'));
 process.env.SEED_DEMO='1';
@@ -79,7 +79,8 @@ try {
                 assert.equal(new URL(page.url()).pathname,'/settings/'+tab);
                 assert.equal(await page.locator('.settings-content').getAttribute('data-section'),tab);
                 assert.ok(await page.locator('.settings-content > *').count());
-                if(tab==='alert_settings') assert.equal(await page.locator('.backup-panel').count(),role==='admin'?1:0);
+                if(tab==='alert_settings') assert.equal(await page.locator('.backup-panel:not(.drive-schedule)').count(),role==='admin'?1:0);
+                if(tab==='alert_settings') assert.equal(await page.locator('.drive-schedule').count(),role==='admin'?1:0);
                 if(tab==='alert_settings' && role==='admin'){
                   const save=page.locator('.settings-content form button[type=submit]');
                   await save.scrollIntoViewIfNeeded();
@@ -98,6 +99,43 @@ try {
       }
     }
     if(!before){
+      if(role==='admin'){
+        await page.locator('.kt-account').click();
+        await page.locator('.user-menu-language select').selectOption('vi');
+        await page.keyboard.press('Escape');
+        await buttons.nth(5).click();
+        const panel=page.locator('.drive-schedule');
+        const link=panel.locator('input[type=url]');
+        const save=panel.locator('.kt-btn--primary');
+        const frequency=panel.locator('select').first();
+        await link.fill('https://example.org/drive/folders/invalid');
+        await save.click();
+        await panel.locator('[role=alert]').waitFor();
+        const folder='https://drive.google.com/drive/folders/SyntheticExampleFolderOnly';
+        await link.fill(folder+'?usp=sharing');
+        await frequency.selectOption('hourly');
+        await panel.locator('select').last().selectOption('35');
+        await frequency.selectOption('weekly');
+        await panel.locator('select').last().selectOption('5');
+        await panel.locator('input[type=time]').fill('02:35');
+        await save.click();
+        await panel.locator('[role=status]').waitFor();
+        await page.reload();
+        await link.waitFor();
+        assert.equal(await link.inputValue(),folder);
+        assert.equal(await frequency.inputValue(),'weekly');
+        assert.equal(await panel.locator('input[type=time]').inputValue(),'02:35');
+        assert.equal(await panel.locator('select').last().inputValue(),'5');
+        assert(await panel.locator('input[type=checkbox]').isDisabled());
+        for(const [width,height] of [[1280,950],[390,1150],[320,1150]]){
+          await page.setViewportSize({width,height});
+          await device.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+          await panel.evaluate(el=>el.scrollIntoView({block:'center'}));
+          assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+          await panel.screenshot({path:join(out,'drive-'+width+'.png')});
+        }
+        await buttons.first().click();
+      }
       if(role==='admin' && process.env.SYNTHETIC_BACKUP_STATUS){
         const raw=readFileSync(process.env.SYNTHETIC_BACKUP_STATUS,'utf8');
         const {readBackupStatus}=await server.ssrLoadModule('/@fs/'+process.cwd().replaceAll('\\','/')+'/src/server/utils/backupStatus.ts');
@@ -114,7 +152,7 @@ try {
           await page.locator('.backup-point code').waitFor();
           assert.equal(await page.locator('.backup-point code').textContent(),state.copies[0].id);
           await page.locator('.backup-panel details').first().locator('summary').click();
-          await page.locator('.backup-panel').screenshot({path:join(out,'status-'+width+'.png')});
+          await page.locator('.backup-panel:not(.drive-schedule)').screenshot({path:join(out,'status-'+width+'.png')});
           await buttons.first().click();
         }
       }

@@ -461,6 +461,14 @@
 .backup-panel ol { list-style: none; padding: 0; }
 .backup-panel details, .backup-panel article { border-top: 1px solid var(--border-subtle); padding-block: 8px; }
 .backup-panel summary { font-weight: 600; cursor: pointer; padding-block: 10px; min-height: 44px; }
+.drive-schedule fieldset { margin: 14px 0; padding: 0; border: 0; min-width: 0; }
+.drive-schedule label { display: grid; min-width: 0; gap: 5px; font-weight: 600; }
+.drive-schedule .form-input { width: 100%; min-height: 44px; font-weight: 400; }
+.drive-schedule .drive-enable { display: flex; min-height: 48px; align-items: center; gap: 10px; margin-block: 5px; }
+.drive-enable input { accent-color: var(--accent-primary); width: 19px; height: 19px; }
+.drive-options { display: grid; gap: 12px; margin-top: 14px; grid-template-columns: repeat(auto-fit,minmax(min(170px,100%),1fr)); }
+.drive-schedule .kt-btn { min-height: 44px; white-space: normal; }
+.drive-state { background: var(--bg-hover); border-radius: 20px; padding: 3px 12px; font-size: 12px; }
 .settings-table-scroll { overflow-x: auto; }
 .settings-table-scroll table { min-width: 660px; }
 .settings-content input, .settings-content select { max-width: 100%; min-width: 0; }

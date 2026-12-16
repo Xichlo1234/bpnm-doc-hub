@@ -95,6 +95,9 @@ Xem [cổng triển khai staging](docs/ops/DEPLOY_RUNBOOK.md#staging) trước k
 
 ### Sao lưu và khôi phục
 
+Quản trị viên có thể [kết nối Google Drive qua Apps Script](docs/ops/GOOGLE_DRIVE.md) và lưu lịch theo giờ, ngày hoặc tuần ở `/settings/alert_settings`.
+Tính năng tắt mặc định, cần cấu hình một lần và kiểm chứng độc lập trước khi vận hành.
+
 Xem [hướng dẫn vận hành riêng cho SGII và BPNM](docs/ops/BACKUP_RESTORE.md). Mọi lệnh từ xa cần chọn `--tenant document-manage` hoặc `--tenant bpnm`. PR09 yêu cầu đích riêng. Lịch mặc định tắt.
 
 Với Node 24, Chrome và `npm ci`, hai lệnh sau chỉ tạo dữ liệu giả trong thư mục tạm. Biên bản cục bộ không cấp quyền vận hành.

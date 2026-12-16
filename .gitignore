@@ -6,6 +6,10 @@ dist/
 data/users.json
 data/app.db*
 backups/
+*.sgb
+*.cipher.hex
+*.signature.hex
+*.agent.hex
 
 # Android release signing material stays outside this repository
 *.keystore

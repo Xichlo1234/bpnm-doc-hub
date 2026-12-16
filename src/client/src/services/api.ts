@@ -871,6 +871,14 @@ export const api = {
     if (!res.ok) throw new Error(trServerError((await res.json().catch(() => ({}))) as any, tr('srvInternalError')));
   },
 
+  async driveSchedule(body?:{action:'save';plan:import('../../../server/routes/driveBackup.ts').DrivePreferences} |
+    {action:'queue';revision:string}): Promise<import('../../../server/routes/driveBackup.ts').DriveView> {
+    const res=await customFetch(API_BASE+'/admin/drive-backup',body?
+      {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+    if(!res.ok)throw new Error(((await res.json().catch(()=>({}))) as {code?:string}).code || 'DRIVE_SETTINGS');
+    return res.json();
+  },
+
   async backupStatus(): Promise<import('../../../server/utils/backupStatus.ts').BackupStatus> {
     const res = await customFetch(API_BASE + '/admin/backup-status', {cache:'no-store'});
     if (!res.ok) throw new Error('BACKUP_STATUS_UNAVAILABLE');

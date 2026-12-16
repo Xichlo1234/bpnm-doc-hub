@@ -53,8 +53,9 @@ Các trường chuẩn `storage_warehouse` (Kho), `storage_cabinet` (Tủ), `sto
 
 ## Google Drive
 
-Chỉ là **liên kết**: hệ thống lưu đường dẫn chia sẻ, không sao chép hay đồng bộ tệp. Giao diện và API
-(`link_only: true`) ghi rõ điều này.
+Liên kết Drive ở chi tiết hồ sơ và API `sync-drive` giữ địa chỉ chia sẻ (`link_only: true`).
+Tính năng [sao lưu lên Google Drive](GOOGLE_DRIVE.md) có thư mục riêng, nhận dữ liệu và tệp mã hóa
+theo lịch do quản trị viên lưu trong ứng dụng. Apps Script kiểm tra lịch kể cả khi trình duyệt đã đóng.
 
 ## Đối soát D1/R2
 

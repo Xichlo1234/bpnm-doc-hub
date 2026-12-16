@@ -13,7 +13,9 @@ export function revision() {
 export function codeHash() {
   const dir=join(root,'scripts/backup');
   return toolHash ??= sha([migrationDigest,...readdirSync(dir).filter(n=>/\.(mjs|ts)$/.test(n)).sort().map(n=>join(dir,n))
-    .concat([join(root,'scripts/lib/tenant.mjs'),join(root,'scripts/preflight.mjs'),join(root,'scripts/lib/preflight-core.mjs')])
+    .concat(['scripts/lib/tenant.mjs','scripts/preflight.mjs','scripts/lib/preflight-core.mjs',
+      'scripts/google-drive/Code.gs','scripts/google-drive/restore.mjs','scripts/google-drive/keys.mjs',
+      'src/server/routes/driveBackup.ts','src/server/utils/driveParts.ts'].map(p=>join(root,p)))
     .map(p=>sha(readFileSync(p,'utf8').replaceAll('\r\n','\n')))].join(':'));
 }
 export const cleanError=e=>/^[A-Z][A-Z0-9_]{2,42}$/.test(e.message)?e.message:
