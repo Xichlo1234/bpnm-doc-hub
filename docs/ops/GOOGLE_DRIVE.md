@@ -107,6 +107,24 @@ Khi không dựng được, tác vụ báo mã lỗi và thử lại sau tối t
 
 Khi cần tạm ngưng, dùng `Disable-ScheduledTask -TaskName 'DocHub-Verify-document-manage'` rồi kiểm tra lần đang chạy. Khi muốn khôi phục tác vụ đã ghép nối, dùng `Enable-ScheduledTask` và `Start-ScheduledTask` với cùng tên. Đổi thư mục Drive trong ứng dụng sẽ tách ghép nối cũ. Sau khi kiểm tra đúng đơn vị, mốc và đường dẫn mới trong `verifier.json`, chạy lại `node "$env:LOCALAPPDATA\DocHub-Verify-document-manage\scripts\google-drive\auto-verify.mjs" --activate`. Khi thay đổi schema cần cập nhật bản công cụ cục bộ theo phiên bản đã duyệt. Không tự tải hoặc chạy mã mới từ thư mục đồng bộ.
 
+### 4.2. Lịch sử sao lưu và kiểm chứng phục hồi
+
+Trong **Quản trị → Tham Số Cảnh Báo & Hệ Thống → Sao lưu tự động lên Google Drive**, mở **Lịch sử sao lưu và kiểm chứng phục hồi**. Chọn một dòng để xem chi tiết. Các mốc giờ dùng UTC+7. Mỗi trang hiển thị tối đa 8 lượt, mới nhất trước. Chọn **Cũ hơn**, **Mới hơn** hoặc nút đọc lại để về trang đầu.
+
+| Mục | Cách đọc |
+|---|---|
+| Dữ liệu | Xem giờ kết thúc, số hồ sơ, số tệp, kích thước và kết quả. Mở dòng để xem giờ bắt đầu, số tệp gửi mới và dùng lại, số phần CSDL đã gửi, mã lượt, mã mốc và SHA-256 của manifest khi có. Một lượt không đổi có mã lượt riêng và có thể dùng lại mã mốc cũ. |
+| Kiểm chứng phục hồi | Đối chiếu mã lượt và mã mốc với dữ liệu. Xem giờ kiểm chứng, số cảnh báo hoặc lỗi và thời gian thử lại. Mỗi lượt tự động có trạng thái riêng, kể cả khi nhiều lượt cùng kiểm tra một mốc. Các lần nhập biên bản thủ công hợp lệ được ghi riêng. |
+| Mã nguồn | Đối chiếu phiên bản Git, dung lượng, mã bản sao và SHA-256 của tệp ZIP với bản lưu trên máy. Đây là lịch sử gửi lên Drive, không xác nhận trạng thái bản sao trên ổ D. |
+
+Lịch sử thuộc từng đơn vị và được giữ khi đổi thư mục. Nếu đổi thư mục trước khi kiểm chứng xong, lượt đang chờ của kết nối cũ hiện **Kiểm chứng gián đoạn**. Không lấy kết quả của mốc khác thay cho lượt chưa kiểm chứng. Kết quả phản ánh thời điểm ghi nhận. Trước khi khôi phục thật, kiểm tra lại các tệp và thực hiện quy trình phê duyệt riêng.
+
+Khi nâng cấp, ứng dụng đọc những mốc còn trong trạng thái cũ, các bản mã nguồn còn lưu và hàng đợi hoặc biên bản tự động còn tham chiếu được. Các lượt đã bị ghi đè trước bản nâng cấp có thể thiếu thông tin hoặc không xuất hiện. Mở lịch sử không quét Drive để suy đoán dữ liệu đã mất.
+
+Chỉ quản trị viên được đọc `GET /api/admin/drive-backup/history?kind=data` (hoặc `verify`, `source`). Truyền lại `before` do API trả về để xem trang cũ. Ứng dụng đọc theo khóa trong bảng `meta`, không ghi khi xem, không tải lịch sử theo từng tín hiệu Google. Khi ghi nhận kết quả, các mục `drive_backup_ref:<đơn vị>:history:*` đi cùng giao dịch kiểm tra phiên bản của tác vụ. Các mục này và biên bản tự động được loại khỏi bản xuất dữ liệu. Lịch sử sẽ tăng theo số lượt, không có thao tác tự xóa. Biên bản ký trên máy vẫn là bằng chứng độc lập nếu mất cơ sở dữ liệu nguồn.
+
+Không cần migration, khóa mới, thay đổi Code.gs, tác vụ Windows hay lịch. Giao diện không trả về khóa, dữ liệu tệp, địa chỉ thư mục hoặc chữ ký của biên bản trong API lịch sử.
+
 ## 5. Sự cố và giới hạn
 
 | Dấu hiệu | Xử lý |

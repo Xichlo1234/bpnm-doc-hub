@@ -878,6 +878,15 @@ export const api = {
     return res.json();
   },
 
+  async driveHistory(kind:import('../../../server/utils/driveHistory.ts').DriveHistoryPage['kind'],before?:number):
+    Promise<import('../../../server/utils/driveHistory.ts').DriveHistoryPage> {
+    const query=new URLSearchParams({kind});
+    if(before!==undefined)query.set('before',String(before));
+    const res=await customFetch(API_BASE+'/admin/drive-backup/history?'+query,{cache:'no-store',signal:AbortSignal.timeout?.(10000)});
+    if(!res.ok)throw Error('HISTORY_UNAVAILABLE');
+    return res.json();
+  },
+
   async backupStatus(): Promise<import('../../../server/utils/backupStatus.ts').BackupStatus> {
     const res = await customFetch(API_BASE + '/admin/backup-status', {cache:'no-store'});
     if (!res.ok) throw new Error('BACKUP_STATUS_UNAVAILABLE');

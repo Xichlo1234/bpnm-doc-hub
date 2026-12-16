@@ -510,6 +510,68 @@
 .drive-auto > strong svg { flex: none; color: var(--accent-primary); }
 .drive-auto small { color: var(--text-secondary); line-height: 1.5; }
 .drive-auto-issue { font-weight: 600; }
+.drive-history {
+  margin-top: 16px;
+  border-block-start: 1px solid var(--border-subtle);
+  container-type: inline-size;
+  container-name: drive-history;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.drive-history .dh-toggle, .dh-categories button {
+  display: flex; align-items: center; gap: 8px; min-height: 44px;
+  background: transparent; color: var(--text-primary); border: 0;
+  font: inherit; font-weight: 600; cursor: pointer; text-align: start;
+}
+.drive-history .dh-toggle { width: 100%; padding: 14px 0; }
+.dh-toggle span { flex: 1; }
+.dh-toggle svg, .dh-row summary > svg { color: var(--accent-primary); flex-shrink: 0; }
+.dh-toggle[aria-expanded="true"] svg:last-child, .dh-row[open] summary > svg:last-child { transform: rotate(180deg); }
+.dh-tools, .dh-meta, .dh-pages, .dh-top, .dh-metrics { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.dh-tools, .dh-meta, .dh-pages { justify-content: space-between; }
+.dh-tools { flex-wrap: nowrap; align-items: flex-start; }
+.dh-tools .kt-icon { flex: none; width: 44px; height: 44px; }
+.dh-categories { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; font-size: 13px; }
+.dh-categories button { border-radius: var(--radius-md); padding: 6px 14px; color: var(--text-secondary); }
+.dh-categories button:hover, .dh-row summary:hover { background: var(--bg-hover); }
+.dh-categories button[aria-pressed="true"] {
+  background: var(--bg-hover); color: var(--text-primary); box-shadow: inset 0 -3px var(--accent-primary);
+}
+.drive-history :is(summary, button):focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+.dh-meta { margin-block: 12px; color: var(--text-secondary); font-size: 12px; }
+.dh-meta strong { white-space: nowrap; }
+.dh-list { list-style: none; margin: 0; padding: 0; }
+.drive-history .dh-row { padding: 0; }
+.dh-brief { border-top: 1px solid var(--border-subtle); padding: 14px 8px; }
+.drive-history .dh-row summary {
+  display: grid; grid-template-columns: 16px minmax(0,1fr) 16px; gap: 12px;
+  align-items: center; padding: 14px 8px; list-style: none; font-size: 13px;
+  color: var(--text-secondary); line-height: 1.55; font-weight: 400;
+}
+.dh-row summary::-webkit-details-marker { display: none; }
+.dh-lines { display: grid; gap: 4px; }
+.dh-top strong { color: var(--text-primary); font-size: 14px; }
+.dh-chip { padding: 2px 9px; font-size: 12px; border-radius: 12px; background: var(--bg-hover); }
+.drive-history [data-tone="ok"] { color: var(--success-text); }
+.drive-history [data-tone="warn"] { color: var(--warning-text); }
+.drive-history [data-tone="bad"], .drive-history [role="alert"] { color: var(--urgent-text); }
+.dh-chip[data-tone="ok"] { background: var(--success-bg); }
+.dh-chip[data-tone="bad"] { background: var(--urgent-bg); }
+.dh-proof { font-weight: 600; }
+.drive-history .dh-info {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,158px),1fr)); margin: 0 0 12px;
+  padding: 14px; border-radius: var(--radius-md); background: var(--bg-hover); font-size: 13px; line-height: 1.55;
+}
+.dh-wide { grid-column: 1/-1; min-width: 0; }
+.dh-wide code { font-weight: 400; font-size: 12px; overflow-wrap: anywhere; white-space: normal; }
+.dh-pages { margin-block: 12px; }
+@container drive-history (max-width: 470px) {
+  .dh-categories { flex: 1; display: grid; grid-template-columns: 1fr 1.6fr 1fr; }
+  .dh-categories button { text-align: center; justify-content: center; padding: 6px 2px; min-width: 0; font-size: 12px; }
+  .drive-history .dh-row summary { padding-inline: 0; gap: 6px; grid-template-columns: minmax(0,1fr) 16px; }
+  .dh-row summary > svg:first-child { display: none; }
+  .dh-pages .kt-btn { font-size: 12px; padding-inline: 8px; }
+}
 .drive-schedule .drive-source { margin-block: 8px 16px; padding: 8px 14px 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
 .drive-source small { display: block; }
 .drive-enable input { flex: none; }

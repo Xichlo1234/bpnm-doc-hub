@@ -6,6 +6,7 @@ import { useLanguage } from '../context/LanguageContext.tsx';
 import { formatSystemDateTime } from '../utils/dateTime.ts';
 import { formatFileSize } from '../utils/fileSize.ts';
 import { driveStatus } from '../utils/driveStatus.ts';
+import { DriveHistory } from './DriveHistory.tsx';
 
 const date=(t?:number)=>t?formatSystemDateTime(new Date(t).toISOString()):'—';
 const plan=({folderUrl,frequency,weekday,time,revision,enabled,includeSource}:DriveView):DrivePreferences=>
@@ -251,6 +252,7 @@ export function DriveSchedule({monitor}:{monitor:Monitor}){
         {checks.failed>0 && <small>{tf('driveAutoFailedCount',{count:checks.failed})} · {checks.lastError?.code} · {date(checks.lastError?.at)}</small>}
         <small>{t.driveAutoHelp}</small>
       </div>}
+      <DriveHistory saved={saved}/>
       {saved.incremental && <details className="drive-verify">
         <summary>{t.driveProofTitle}</summary>
         {!checks && <p>{t.driveAutoNotInstalled}</p>}
