@@ -1,6 +1,6 @@
 # Hẹn giờ sao lưu từ ứng dụng lên Google Drive
 
-Dành cho quản trị viên **SGII Doc Hub và BPNM Doc Hub**. Sau lần kết nối đầu tiên, vào **Quản trị → Tham số cảnh báo & hệ thống → Sao lưu tự động lên Google Drive** ở `/settings/alert_settings` để thay link và lịch. Máy của bạn có thể tắt.
+Dành cho quản trị viên **SGII Doc Hub và BPNM Doc Hub**. Sau lần kết nối đầu tiên, vào **Quản trị → Cảnh báo & hệ thống → Sao lưu tự động lên Google Drive** ở `/settings/alert_settings` để thay link và lịch. Máy của bạn có thể tắt.
 
 Google Apps Script của bạn gọi ứng dụng mỗi 5 phút và tải các phần đã mã hóa lên Drive bằng tài khoản đã cấp quyền. Lịch do ứng dụng quyết định theo giờ Việt Nam. Không cần máy chủ riêng, Cloudflare Cron, Workflows, R2 dự phòng, token xuất D1, khóa S3 hay một ứng dụng Google công khai. Ứng dụng đang chạy trên Cloudflare vẫn phải truy cập được dữ liệu và tệp gốc qua các binding hiện có. Khi ứng dụng hoặc nguồn không hoạt động, Google không thể lấy dữ liệu mới.
 
@@ -38,7 +38,7 @@ Lệnh tạo thư mục mới `document-manage-drive-keys` và ba tệp hex 64 k
 ## 2. Chủ tài khoản Google kết nối một lần
 
 1. Đăng nhập [Google Drive](https://drive.google.com/) bằng tài khoản được đơn vị duyệt. Tạo thư mục riêng trong **Drive của tôi**, ví dụ `Sao lưu SGII`. Trong mục Chia sẻ, chọn **Bị hạn chế** và rà soát từng người có quyền, kể cả quyền thừa kế. Dùng thư mục trống riêng do tài khoản này sở hữu. Không chọn công khai hoặc bất kỳ ai có liên kết. Sao chép liên kết thư mục.
-2. Vào ứng dụng với quyền admin. Mở **Quản trị → Tham số cảnh báo & hệ thống**. Tìm khối **Sao lưu tự động lên Google Drive**, dán link dạng `https://drive.google.com/drive/folders/…` vào **Thư mục nhận bản sao**. Để lịch tắt và bấm **Lưu lịch**. Không dùng ô liên kết Drive ở chi tiết hồ sơ. Ô cũ chỉ lưu địa chỉ mở tệp.
+2. Vào ứng dụng với quyền admin. Mở **Quản trị → Cảnh báo & hệ thống**. Tìm khối **Sao lưu tự động lên Google Drive**, dán link dạng `https://drive.google.com/drive/folders/…` vào **Thư mục nhận bản sao**. Để lịch tắt và bấm **Lưu lịch**. Không dùng ô liên kết Drive ở chi tiết hồ sơ. Ô cũ chỉ lưu địa chỉ mở tệp.
 3. Mở [Google Apps Script](https://script.google.com/) bằng cùng tài khoản. Chọn **Dự án mới** và đặt tên `Sao lưu SGII`. Thay nội dung file `Code.gs` bằng toàn bộ nội dung tệp `scripts/google-drive/Code.gs` trong bản phát hành rồi lưu. Không triển khai Web App, không công khai dự án. Người có quyền sửa dự án có thể đọc thuộc tính script, nên chỉ chủ tài khoản phụ trách được sửa.
 4. Mở **Cài đặt dự án** (biểu tượng bánh răng) → **Thuộc tính tập lệnh / Script Properties → Thêm thuộc tính**. Đặt hai thuộc tính và lưu. [Hướng dẫn của Google](https://developers.google.com/apps-script/guides/properties).
 
@@ -109,7 +109,7 @@ Khi cần tạm ngưng, dùng `Disable-ScheduledTask -TaskName 'DocHub-Verify-do
 
 ### 4.2. Lịch sử sao lưu và kiểm chứng phục hồi
 
-Trong **Quản trị → Tham Số Cảnh Báo & Hệ Thống → Sao lưu tự động lên Google Drive**, mở **Lịch sử sao lưu và kiểm chứng phục hồi**. Chọn một dòng để xem chi tiết. Các mốc giờ dùng UTC+7. Mỗi trang hiển thị tối đa 8 lượt, mới nhất trước. Chọn **Cũ hơn**, **Mới hơn** hoặc nút đọc lại để về trang đầu.
+Trong **Quản trị → Cảnh báo & hệ thống → Sao lưu tự động lên Google Drive**, mở **Lịch sử sao lưu và kiểm chứng phục hồi**. Chọn một dòng để xem chi tiết. Các mốc giờ dùng UTC+7. Mỗi trang hiển thị tối đa 8 lượt, mới nhất trước. Chọn **Cũ hơn**, **Mới hơn** hoặc nút đọc lại để về trang đầu.
 
 | Mục | Cách đọc |
 |---|---|
@@ -127,7 +127,7 @@ Không cần migration, khóa mới, thay đổi Code.gs, tác vụ Windows hay 
 
 ### 4.3. Mở công cụ phục hồi trên máy Windows của SGII
 
-Trong **Quản trị → Tham Số Cảnh Báo & Hệ Thống → Sao lưu tự động lên Google Drive**, ngay dưới trạng thái kết nối, chọn **Phục hồi từ ổ D** hoặc **Phục hồi từ Google Drive** rồi chọn **Mở trên Windows**. Nếu trình duyệt hỏi, cho phép mở công cụ SGII trên máy đã cài. Với Google Drive, dùng đúng tài khoản Drive cho máy tính và chờ đồng bộ các khối của bản sao.
+Trong **Quản trị → Cảnh báo & hệ thống → Sao lưu tự động lên Google Drive**, ngay dưới trạng thái kết nối, chọn **Phục hồi từ ổ D** hoặc **Phục hồi từ Google Drive** rồi chọn **Mở trên Windows**. Nếu trình duyệt hỏi, cho phép mở công cụ SGII trên máy đã cài. Với Google Drive, dùng đúng tài khoản Drive cho máy tính và chờ đồng bộ các khối của bản sao.
 
 **Chọn mốc mới nhất.** Sau khi nâng cấp theo mục 4.4, hai nút và các tệp `1-Tu-o-D.cmd`, `2-Tu-Google-Drive.cmd` tự chọn mốc dữ liệu SGII v3 mới nhất đọc được tại từng nguồn. Màn hình quản trị hiển thị thời điểm bắt đầu mốc dữ liệu của thư mục đã lưu. Windows hiện thời điểm và mã của mốc thực sự đã chọn. Đối chiếu hai thời điểm trước khi xác nhận, nhất là khi máy vừa bật lại.
 
@@ -192,7 +192,7 @@ Khi nhàn rỗi mỗi lượt kiểm tra chỉ thăm dò và báo tín hiệu. K
 
 ## 6. Mã nguồn theo phiên bản và cảnh báo
 
-Trên mọi thẻ **Quản trị**, quản trị viên có thể bấm ô **Google Drive** ở đầu trang để mở phần sao lưu. Mốc tín hiệu là giờ Việt Nam (UTC+7) của lượt Apps Script đã xác nhận truy cập đúng thư mục. Mốc này khác với giờ ghi bản sao và không đảm bảo quyền ghi còn hiệu lực. Khi đổi thư mục, ứng dụng chờ tín hiệu mới. Việc kiểm tra trạng thái không tạo bản sao, không đổi lịch dữ liệu và không phụ thuộc vào Google Drive cho máy tính. Chuông thông báo hiển thị một cảnh báo hiện hành cho quản trị viên tới khi xử lý xong.
+Trong **Quản trị → Cảnh báo & hệ thống**, trạng thái Google Drive nằm ngay dưới tiêu đề **Sao lưu tự động lên Google Drive**. Mốc tín hiệu là giờ Việt Nam (UTC+7) của lượt Apps Script đã xác nhận truy cập đúng thư mục. Mốc này khác với giờ ghi bản sao và không đảm bảo quyền ghi còn hiệu lực. Khi đổi thư mục, ứng dụng chờ tín hiệu mới. Việc kiểm tra trạng thái không tạo bản sao, không đổi lịch dữ liệu và không phụ thuộc vào Google Drive cho máy tính. Chuông thông báo hiển thị một cảnh báo hiện hành cho quản trị viên tới khi xử lý xong.
 
 - Mỗi lần phát hành, Vite dùng Git đóng gói đúng commit đang build thành ZIP tối đa 16 MiB. Gói gồm mã ứng dụng, công cụ, giao diện, kiểm thử, tập tin build, Android, migration và tài liệu vận hành. Không lấy thư mục dữ liệu, lịch sử Git, tệp người dùng, khóa của dịch vụ hoặc thay đổi chưa commit. Kiểm tra nội dung commit trước khi phát hành. Bộ lọc tên tệp không phát hiện được bí mật viết trực tiếp trong mã.
 - Build bằng checkout Git sạch. Mỗi bản build sử dụng khóa vận chuyển riêng. Không xuất bản `dist/drive-release.json` hoặc gói Worker. Các tệp tĩnh chứa phần đã mã hóa. `GET /api/source-version` chỉ trả về tenant, Git SHA và SHA-256 của ZIP thuộc kho công khai. Máy chủ mã hóa từng phần lại bằng khóa của đơn vị và ký manifest riêng như với dữ liệu.

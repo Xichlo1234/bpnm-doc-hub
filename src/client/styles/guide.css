@@ -1,23 +1,23 @@
 .guide-scroll { flex: 1; min-width: 0; min-height: 0; overflow: auto; background: var(--bg-page); color: var(--text-primary); }
-.guide-page { max-width: 1200px; margin: 0 auto; padding: clamp(20px, 3.5vw, 64px); overflow-wrap: anywhere; }
+.guide-page { max-width: 1200px; margin: 0 auto; padding: clamp(12px, 2vw, 24px); font-size: 14px; overflow-wrap: anywhere; }
 .guide-page h1, .guide-page h2, .guide-page h3, .guide-page p { margin: 0; }
-.guide-heading { padding-bottom: 24px; }
+.guide-heading { padding-bottom: 14px; }
 .guide-kicker { display: flex; align-items: center; gap: 8px; color: var(--accent-primary); font-weight: 650; font-size: 13px; }
-.guide-heading h1 { margin: 12px 0 8px; font-size: clamp(28px, 3.5vw, 48px); line-height: 1.12; letter-spacing: -.04em; }
+.guide-heading h1 { margin: 6px 0; font-size: clamp(21px, 2vw, 28px); line-height: 1.25; font-weight: 600; }
 .guide-page p, .guide-notes, .ios-steps { color: var(--text-secondary); line-height: 1.55; }
 .guide-page button:hover:not(:disabled) { box-shadow: 0 0 12px var(--kt-gold-glow); }
-.guide-page h2 { font-size: clamp(19px, 2vw, 25px); margin-bottom: 14px; }
-.guide-page h3 { font-size: 17px; }
+.guide-page h2 { font-size: 18px; margin-bottom: 10px; font-weight: 600; }
+.guide-page h3 { font-size: 15px; font-weight: 600; }
 .guide-rules, .guide-blocks, .wizard-progress, .ios-steps { list-style: none; margin: 0; padding: 0; }
 .guide-rules { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
-.guide-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--kt-radius); padding: clamp(16px, 2vw, 28px); }
+.guide-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--kt-radius); padding: clamp(12px, 1.5vw, 18px); }
 .guide-rules li { display: flex; align-items: flex-start; gap: 14px; }
 .guide-rules li > div { min-width: 0; }
 .rule-number { flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 700; color: var(--accent-primary); }
 .guide-rules p { margin: 6px 0 11px; }
 .guide-page code, .wizard-result output { font-family: ui-monospace, Consolas, monospace; color: var(--accent-primary); font-size: .91em; white-space: normal; }
 .guide-rules .emphasis, .wizard-result { background: var(--accent-light); border-color: var(--accent-primary); }
-.guide-blocks { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0; }
+.guide-blocks { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .guide-blocks li { display: grid; gap: 5px; flex: 1 1 auto; padding: 12px; border-radius: var(--kt-radius-sm); background: var(--bg-sidebar); }
 .guide-blocks li:nth-child(3n + 1) { background: var(--accent-light); color: var(--accent-primary); }
 .guide-blocks li:nth-child(3n + 2) { background: var(--gray-bg); color: var(--gray-text); }

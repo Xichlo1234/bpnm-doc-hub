@@ -117,25 +117,17 @@ export const DocumentStatsBar: React.FC<DocumentStatsBarProps> = ({
   return (
     <div className="contract-stats-bar document-stats-bar">
       {visibleCards.map(c => (
-        <div
+        <button type="button"
           key={c.id}
           className={`kt-stat ${c.active ? 'active-filter' : ''}`}
+          aria-pressed={c.active}
           onClick={() => onSelectFilter(c.id)}
           title={tf('filterBy', { label: c.label })}
         >
-          <div className="stat-card-header">
-            <span className="stat-card-label">{c.label}</span>
-            <div className="stat-card-icon">{c.icon}</div>
-          </div>
-          <div className="stat-card-value-row">
-            <span className={`stat-card-value ${c.badgeClass}`}>{c.value}</span>
-            {c.subtext && (
-              <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 6 }}>
-                {c.subtext}
-              </span>
-            )}
-          </div>
-        </div>
+          <span className="stat-card-icon">{c.icon}</span>
+          <span className="stat-card-label">{c.label}{c.subtext && <small>{c.subtext}</small>}</span>
+          <span className={`stat-card-value ${c.badgeClass}`}>{c.value}</span>
+        </button>
       ))}
     </div>
   );
