@@ -20,7 +20,7 @@ import { PartnerTableView } from './components/PartnerTableView.tsx';
 import { CategorySettingsView, type SettingsSubTab } from './components/CategorySettingsView.tsx';
 import { EditRecordModal } from './components/EditRecordModal.tsx';
 import { api } from './services/api.ts';
-import { parseCurrentLocation, buildRouteUrl, syncUrl } from './services/router.ts';
+import { allowedSettingsTab, parseCurrentLocation, buildRouteUrl, syncUrl } from './services/router.ts';
 import { isLaborContract, type DocumentRecord, type ContractRecord, type PartnerRecord } from '../../server/types.ts';
 import { X } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
@@ -48,6 +48,15 @@ const AppContent: React.FC = () => {
   const [currentFilter, setCurrentFilter] = useState<NavFilter>(initialRouteRef.current.currentFilter);
   const [viewMode, setViewMode] = useState<ViewMode>(initialRouteRef.current.viewMode);
   const [settingsSubTab, setSettingsSubTab] = useState<string | null>(initialRouteRef.current.settingsSubTab);
+  const currentSection = allowedSettingsTab(settingsSubTab, user?.role === 'admin');
+  useEffect(() => {
+    if (isAuthLoading || !isAuthenticated || viewMode !== 'settings') return;
+    if (settingsSubTab !== currentSection) setSettingsSubTab(currentSection);
+    if (window.location.pathname !== '/settings/' + currentSection || window.location.hash.startsWith('#/')) {
+      window.history.replaceState({}, '', '/settings/' + currentSection + window.location.search);
+    }
+  }, [viewMode, isAuthLoading, isAuthenticated, settingsSubTab, currentSection]);
+
   const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -154,7 +163,9 @@ const AppContent: React.FC = () => {
       setViewMode(route.viewMode);
       setCurrentFilter(route.currentFilter);
       if (route.settingsSubTab) {
-        setSettingsSubTab(route.settingsSubTab);
+        const section = allowedSettingsTab(route.settingsSubTab, user?.role === 'admin');
+        setSettingsSubTab(section);
+        syncUrl('/settings/' + section, true);
       }
       if (route.selectedId) {
         const kind = route.selectedKind === 'contract' ? 'contract' : 'document';
@@ -173,7 +184,7 @@ const AppContent: React.FC = () => {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [contracts, documents]);
+  }, [contracts, documents, user?.role]);
 
 
   const handleSelectItem = (item: UnifiedItem) => {
@@ -504,7 +515,7 @@ const AppContent: React.FC = () => {
             /* View Mode: Danh Mục Tham Chiếu & Cấu Hình Hệ Thống */
             <CategorySettingsView
               onRefreshGlobal={() => loadData(true)}
-              initialSubTab={settingsSubTab}
+              initialSubTab={currentSection}
               onSubTabChange={(tab: SettingsSubTab) => {
                 setSettingsSubTab(tab);
                 syncUrl(`/settings/${tab}`);

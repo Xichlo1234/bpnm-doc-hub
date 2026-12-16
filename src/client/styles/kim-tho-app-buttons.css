@@ -399,6 +399,54 @@
   opacity: 1;
 }
 
+/* Measure the workspace, including the effect of the desktop sidebar. */
+.settings-workspace {
+  container: settings / inline-size;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  background: var(--bg-page);
+}
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 24px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.settings-grid .kt-settings-tab {
+  min-width: 0;
+  min-height: 45px;
+  flex-shrink: 1;
+  white-space: normal;
+  line-height: 1.45;
+  text-align: left;
+  padding: 8px 11px;
+}
+.settings-workspace > div:first-child > div:first-child > div:first-child { flex-shrink: 0; }
+.settings-grid .kt-settings-tab svg { flex: none; }
+.settings-grid .kt-settings-tab span { min-width: 0; overflow-wrap: anywhere; }
+.settings-content { padding: 20px 24px 32px; overflow-wrap: anywhere; }
+.settings-table-scroll { overflow-x: auto; }
+.settings-table-scroll table { min-width: 660px; }
+.settings-content input, .settings-content select { max-width: 100%; min-width: 0; }
+.settings-content form button[type=submit] { min-height: 44px; height: auto !important; white-space: normal; padding-block: 8px !important; }
+@container settings (max-width: 989px) { .settings-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@container settings (max-width: 790px) { .settings-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@container settings (max-width: 575px) {
+  .settings-grid { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 10px 12px; }
+  .settings-content { padding: 12px 12px 32px; }
+  .settings-workspace > div:first-child,
+  .settings-content > div > div:first-child,
+  .settings-content .form-group > div,
+  .settings-content .trash-header { flex-wrap: wrap; gap: 10px; }
+  .settings-content .kt-btn { white-space: normal; min-height: 44px; }
+}
+@container settings (max-width: 340px) { .settings-grid { grid-template-columns: 1fr; } }
+
 .kt-settings-tab {
   flex-shrink: 0;
   white-space: nowrap;

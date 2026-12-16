@@ -1,0 +1,123 @@
+// Browser regression suite on an ephemeral, loopback-only server with synthetic fixtures.
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+
+const before = process.argv.includes('--before');
+const sizes = [[1920,1080],[1366,768],[1280,720],[1024,768],[768,1024],[390,844],[320,568]];
+const tabs = ['doc_types','agencies','departments','personnel','contract_config','alert_settings','currencies','users','audit','trash'];
+const out = 'docs/design/recovery-admin/' + (before ? 'before' : 'after');
+mkdirSync(out, {recursive:true});
+process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'sgii-test-data-'));
+process.env.SEED_DEMO='1';
+const server = await createServer({server:{host:'127.0.0.1', port:53910}, logLevel:'error'});
+await server.listen();
+const url = server.resolvedUrls.local[0];
+const browser = await chromium.launch({channel: process.env.TEST_BROWSER || 'chrome', args:['--disable-background-networking']});
+const checks = [];
+const errors = [];
+try {
+  for (const role of ['admin','user']) {
+    const page=await browser.newPage({viewport:{width:1280,height:720}});
+    const device=await page.context().newCDPSession(page);
+    page.setDefaultTimeout(10000);
+    await page.route('**/*', r=>r.request().url().startsWith(url)?r.continue():r.abort());
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('request',r=>{
+      if(role==='user' && /\/api\/(admin|trash|users|audit-logs)\b/.test(r.url())) errors.push('unauthorised request');
+    });
+    await page.goto(url+'settings/doc_types?lang=vi');
+    await page.locator('.login-input').first().fill(role);
+    await page.locator('.login-input').last().fill(role==='admin'?'AdminTest@2026':'UserTest@2026');
+    await page.locator('button[type=submit]').click();
+    const buttons=page.locator('.kt-settings-tab');
+    await buttons.first().waitFor();
+    const allowed=tabs.slice(0,role==='admin'?10:7);
+    assert.equal(await buttons.count(),allowed.length);
+    for (const lang of ['vi','en','km']) {
+      await page.locator('.kt-account').click();
+      await page.locator('.user-menu-language select').selectOption(lang);
+      await page.keyboard.press('Escape');
+      for (const theme of ['dark','light']) {
+        if (await page.locator('html').getAttribute('data-theme')!==theme) {
+          await page.locator('.kt-account').click();
+          await page.locator('.kt-account-item').first().click();
+          await page.keyboard.press('Escape');
+        }
+        assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+        for (const [width,height] of sizes) {
+          for(const zoom of width>=1024?[1,1.25,1.5]:[1]){
+            // Desktop page zoom changes the CSS viewport and device pixel ratio.
+            const viewport={width:Math.floor(width/zoom),height:Math.floor(height/zoom)};
+            await device.send('Emulation.setDeviceMetricsOverride',{...viewport,deviceScaleFactor:zoom,mobile:false});
+            await page.mouse.move(0,0);
+            await buttons.evaluateAll(async list=>{
+              await document.fonts.ready;
+              await Promise.all(list.flatMap(el=>el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+            });
+            const stamp=[role,lang,theme,width,height,zoom].join('-');
+            const metrics=await buttons.evaluateAll(list=>{
+              const nav=list[0].parentElement, box=nav.getBoundingClientRect();
+              return {client:nav.clientWidth,scroll:nav.scrollWidth,columns:list.filter(n=>n.offsetTop===list[0].offsetTop).length,
+                fail:list.flatMap((b,i)=>{
+                  const r=b.getBoundingClientRect(), l=b.querySelector('span');
+                  return r.x<box.x-1||r.right>box.right+1||r.height<44||b.scrollWidth>b.clientWidth+1||l.scrollWidth>l.clientWidth+1||l.scrollHeight>l.clientHeight+1||b.disabled?[{i,h:r.height,w:r.width,x:r.x,right:r.right,label:[l.scrollWidth,l.clientWidth,l.scrollHeight,l.clientHeight]}]:[];
+                })};
+            });
+            checks.push({stamp,...metrics});
+            if(!before && (metrics.scroll>metrics.client+1||metrics.fail.length)) errors.push(stamp);
+            if(!before) {
+              // Exercise the native controls, real router and app state at every size.
+              for(const [i,tab] of allowed.entries()) {
+                const button=buttons.nth(i);
+                await button.click();
+                assert.equal(await button.getAttribute('aria-pressed'),'true',stamp+' '+tab);
+                assert.equal(new URL(page.url()).pathname,'/settings/'+tab);
+                assert.equal(await page.locator('.settings-content').getAttribute('data-section'),tab);
+                assert.ok(await page.locator('.settings-content > *').count());
+                if(tab==='alert_settings' && role==='admin'){
+                  const save=page.locator('.settings-content form button[type=submit]');
+                  await save.scrollIntoViewIfNeeded();
+                  await save.click({trial:true});
+                }
+              }
+              await buttons.first().click();
+            }
+            if(zoom===1 && lang==='vi' && (role==='admin' && theme==='light'||role==='user'&&theme==='dark'&&width===390)){
+              await page.locator('.settings-workspace').evaluateAll(all=>all[0]?.scrollTo(0,0));
+              await page.screenshot({path:join(out,stamp+'.png')});
+            }
+          }
+        }
+      }
+    }
+    if(!before){
+      await buttons.first().focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await page.locator('.settings-content[data-section=agencies]').waitFor();
+      await page.goBack();
+      await page.locator('.settings-content[data-section=doc_types]').waitFor();
+      await page.goForward();
+      await page.locator('.settings-content[data-section=agencies]').waitFor();
+      await page.reload();
+      await page.locator('.settings-content[data-section=agencies]').waitFor();
+      for(const tab of role==='admin'?['bad']:['bad','users','audit','trash']){
+        await page.goto(url+'settings/'+tab);
+        await page.locator('.settings-content[data-section=doc_types]').waitFor();
+        await page.waitForURL('**/settings/doc_types');
+      }
+    }
+    await page.close();
+  }
+} finally {
+  writeFileSync(join(out,'measurements.json'),JSON.stringify({checks,errors},null,2)+'\n');
+  await browser.close();
+  await server.close();
+}
+console.log('Settings matrix',checks.length,'layouts',errors.length,'errors');
+assert.equal(checks.length,180);
+assert.deepEqual(errors,[]);

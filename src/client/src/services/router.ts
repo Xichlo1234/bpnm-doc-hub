@@ -2,6 +2,13 @@ import type { ViewMode } from '../components/Header.tsx';
 import type { NavFilter } from '../components/Sidebar.tsx';
 import type { UnifiedItem } from '../components/ItemList.tsx';
 
+export const settingsSections = ['doc_types', 'agencies', 'departments', 'personnel', 'contract_config', 'alert_settings', 'currencies', 'users', 'audit', 'trash'] as const;
+export type SettingsSubTab = typeof settingsSections[number];
+
+export function allowedSettingsTab(value: string | null | undefined, admin: boolean): SettingsSubTab {
+  return settingsSections.find(tab => tab === value && (admin || !['users', 'audit', 'trash'].includes(tab))) ?? 'doc_types';
+}
+
 export interface RouteState {
   viewMode: ViewMode;
   currentFilter: NavFilter;
@@ -50,7 +57,10 @@ export function parseCurrentLocation(customPath?: string, customHash?: string): 
   }
 
   const first = parts[0].toLowerCase();
-  const second = parts[1] ? decodeURIComponent(parts[1]) : null;
+  let second: string | null = null;
+  try {
+    if (parts[1]) second = decodeURIComponent(parts[1]);
+  } catch { /* Invalid encoding must not prevent mounting the app. */ }
 
   if (first === 'guide' || first === 'install') return { ...state, viewMode: first, currentFilter: first };
 
@@ -65,7 +75,7 @@ export function parseCurrentLocation(customPath?: string, customHash?: string): 
   if (first === 'settings' || first === 'categories') {
     state.viewMode = 'settings';
     state.currentFilter = 'settings_all';
-    state.settingsSubTab = second || 'doc_types';
+    state.settingsSubTab = parts.length > 2 ? 'doc_types' : (second || 'doc_types');
     return state;
   }
 
