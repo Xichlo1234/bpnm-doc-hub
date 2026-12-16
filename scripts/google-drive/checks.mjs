@@ -33,12 +33,12 @@ const items=new Map(readdirSync(join(cfg.input,'uploads')).sort().map(n=>{
   const data=readFileSync(join(cfg.input,'uploads',n));
   return ['uploads/'+n,{data,key:'uploads/'+n,size:data.length,etag:sha(data),version:'1',uploaded:new Date(0)}];
 }));
-let parallel=0, peak=0, fastCalls=0;
+let parallel=0, peak=0, fastCalls=0, readCount=0, listCount=0;
 const env={ANDROID_TENANT:tenant,AUTH_SECRET:hex(),DB:adapter(db),DRIVE_ARCHIVE_KEY:archive,DRIVE_MANIFEST_KEY:signature,DRIVE_AGENT_SECRET:hex(),
   BUCKET:{
-    async list({limit,cursor}){const all=[...items.keys()].sort().slice(Number(cursor||0)).map(k=>items.get(k));
+    async list({limit,cursor}){listCount++;const all=[...items.keys()].sort().slice(Number(cursor||0)).map(k=>items.get(k));
       return {objects:all.slice(0,limit),truncated:all.length>limit,cursor:String(Number(cursor||0)+limit)};},
-    async get(k){const o=items.get(k);peak=Math.max(peak,++parallel);await Promise.resolve();parallel--;return {...o,httpMetadata:{contentType:'application/pdf'},customMetadata:{test:'1'},
+    async get(k){readCount++;const o=items.get(k);peak=Math.max(peak,++parallel);await Promise.resolve();parallel--;return {...o,httpMetadata:{contentType:'application/pdf'},customMetadata:{test:'1'},
       arrayBuffer:async()=>o.data};}
   }};
 const body=(data,token)=>({method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
@@ -65,7 +65,7 @@ async function agent(data,secret=env.DRIVE_AGENT_SECRET){
 function runGoogle(options={}){
   return new Promise((resolve,reject)=>{
     let calls=0;
-    const channel=new SharedArrayBuffer(4*1024*1024);
+    const channel=new SharedArrayBuffer((options.large?16:4)*1024*1024);
     const worker=new Worker(new URL('./mock-google.mjs',import.meta.url),{workerData:{channel,root:dest,tenant,token:env.DRIVE_AGENT_SECRET,...options}});
     const state=new Int32Array(channel,0,2);
     worker.on('message',async ({url,options:o})=>{
@@ -73,9 +73,10 @@ function runGoogle(options={}){
         calls++;
         const response=await app.fetch(new Request(url,{method:'POST',headers:{...o.headers,'Content-Type':o.contentType},body:o.payload}),env);
         let buf=new Uint8Array(await response.arrayBuffer());
-        if(options.legacy && JSON.parse(o.payload).action==='poll'){
+        if(!options.incremental && JSON.parse(o.payload).action==='poll'){
           const p=JSON.parse(Buffer.from(buf).toString());
-          delete p.protocol;
+          delete p.incremental;
+          if(options.legacy)delete p.protocol;
           buf=Buffer.from(JSON.stringify(p));
         }
         new Uint8Array(channel,8).set(buf);
@@ -420,4 +421,235 @@ test('Windows saves approved Git inputs once, refuses unexpected content and pre
   writeFileSync(path,changed);
   assert.throws(()=>saveRelease(request,()=>archive),/EXISTING_COPY_CHANGED/);
   assert.deepEqual(readFileSync(path),changed);
+});
+
+const pool=join(dest,tenant+'-blocks-v3');
+const queued=async(action='queue')=>update({action,revision:(await get()).revision});
+const point=id=>({...good,from:join(dest,tenant+'-'+id)});
+const measure=async(extra={})=>{
+  const metrics=new SharedArrayBuffer(16),start=readCount,lists=listCount;
+  const before=(await env.DB.prepare('SELECT total_changes() AS n').first()).n;
+  const calls=await runGoogle({incremental:true,metrics,...extra});
+  const writesDb=(await env.DB.prepare('SELECT total_changes() AS n').first()).n-before;
+  const [writes,readback,checksums,folders]=new Int32Array(metrics);
+  const info={calls,gets:readCount-start,lists:listCount-lists,writes,readback,checksums,folders,writesDb};
+  console.log(tenant,JSON.stringify(info));
+  assert(calls<=125,'unbounded protocol calls');
+  return info;
+};
+let baseline,afterChange;
+test('v3 creates a complete restore point once. Unchanged R2 versions never fetch a body or duplicate a Drive write',async()=>{
+  await update({action:'save',plan:{...begin,enabled:false,includeSource:false,revision:(await get()).revision}});
+  const idle=await measure();
+  assert.equal(idle.calls,2);assert.equal(idle.gets+idle.lists+idle.writes+idle.folders,0);
+  assert.equal((await get()).incremental,true);
+  await queued();
+  const first=await measure();
+  const v=await get();baseline=v.last;
+  assert(!v.error && !v.running && baseline.manifest && baseline.stats.added===1001);
+  assert.equal(first.gets,1001);assert.equal(first.writes,baseline.stats.blocks+1);
+  assert.equal(first.writes,first.readback);
+  assert.equal(first.lists,2*Math.ceil(1001/36));
+  assert.equal(first.folders,2);
+  const out=readDrive(point(baseline.id));
+  assert.equal(out.incremental,true);
+  assert.deepEqual(oracle(join(cfg.restore,out.targetId)),original);
+  await queued();
+  const repeat=await measure();
+  const again=(await get()).last;
+  assert.equal(repeat.gets+repeat.writes+repeat.folders,0);
+  assert(repeat.writesDb<=repeat.calls);
+  assert.equal(repeat.checksums,1);assert.equal(repeat.readback,1);
+  assert.equal(again.id,baseline.id);assert.equal(again.completed,baseline.completed);
+  assert.equal(again.stats.reused,1001);assert.equal(again.stats.bytesSent,0);assert(again.unchanged);
+  assert.equal(again.stats.sqlSent,0);
+  const noWork=await measure();
+  assert(noWork.writesDb<=1);
+  assert.equal(noWork.gets+noWork.lists+noWork.writes,0);assert.equal(noWork.calls,2);
+  const proof=JSON.parse(readFileSync(join(cfg.restore,out.targetId,'drive-proof.json')));
+  const submit=(proof,status)=>update({action:'verify',revision:v.revision,proof},status);
+  await submit({...proof,mac:hex()},409);
+  await submit({...proof,id:randomUUID()},409);
+  await submit({...proof,records:proof.records+1},409);
+  assert.equal((await submit(proof,200)).last.drill.verifiedAt,proof.verifiedAt);
+  await submit(proof,409);
+});
+test('a changed file, deletion and insertion reuse unaffected files across shifted pages. Restore without the old manifest or live input',async()=>{
+  const removed='uploads/padding-55.pdf',changed='uploads/padding-10.pdf';
+  items.delete(removed);
+  const data=Buffer.alloc(items.get(changed).size,97);
+  items.set(changed,{...items.get(changed),version:'2',etag:sha(data),data});
+  const key='uploads/aaa.pdf',newBytes=Buffer.from('private-test');
+  items.set(key,{data:newBytes,key,size:newBytes.length,etag:sha(newBytes),version:'3',uploaded:new Date(9)});
+  await queued();
+  const stats=await measure();
+  const s=await get();afterChange=s.last;
+  assert(!s.error && !s.running);
+  assert.equal(stats.gets,2);assert.equal(s.last.stats.reused,999);
+  assert.equal(s.last.stats.sqlSent,0);assert.equal(s.last.stats.added,2);
+  assert.equal(s.last.stats.bytesSent,data.length+newBytes.length);
+  assert(!s.last.drill && s.last.id!==baseline.id);
+  const old=point(baseline.id).from;
+  renameSync(old,join(base,'old-snapshot'));
+  const source=env.BUCKET;
+  env.BUCKET=undefined;
+  const store=env.DB;env.DB=undefined;
+  try{
+    const report=readDrive(point(s.last.id));
+    const output=join(cfg.restore,report.targetId);
+    const expected={...original,files:[...items.keys()].sort().map(key=>({key,size:items.get(key).size,sha256:sha(items.get(key).data)}))};
+    assert.deepEqual(oracle(output),expected);
+    appTest(bundle,output,'check');appTest(bundle,output,'restart');
+    console.log(tenant,'incremental offline',report.files,'files 0 differences');
+  }finally{
+    env.BUCKET=source;env.DB=store;
+    renameSync(join(base,'old-snapshot'),old);
+  }
+  assert.equal(readDrive({...point(baseline.id),verifyOnly:true}).files,1001);
+});
+
+test('missing and damaged shared blocks and manifests never promote a false restore point',async()=>{
+  const output=point(afterChange.id);
+  const blocks=readdirSync(pool);
+  const count=readdirSync(cfg.restore).length;
+  const manifest=join(output.from,'manifest.sgb'),raw=readFileSync(manifest);
+  for(const target of [manifest,...blocks.map(k=>join(pool,k))]){
+    const bytes=readFileSync(target);
+    const bad=Buffer.from(bytes);bad[bad.length-1]^=2;
+    writeFileSync(target,bad);
+    let referenced=false;
+    try{
+      try{readDrive({...output,verifyOnly:true});}catch(e){
+        assert.match(e.message,/MANIFEST_MAC|BLOCK_CHANGED/);referenced=true;
+      }
+      if(!referenced)continue;
+      assert.throws(()=>readDrive(output),/MANIFEST_MAC|BLOCK_CHANGED/);
+      await queued();
+      await assert.rejects(measure(),/DRIVE_BLOCK_MISSING/);
+      assert.equal((await get()).last.id,afterChange.id);
+      assert.equal((await get()).error,'DRIVE_BLOCK_MISSING');
+    }finally{writeFileSync(target,bytes);}
+    if(target!==manifest && referenced){
+      renameSync(target,join(base,'unavailable'));
+      try{
+        await queued();await assert.rejects(measure({noApi:true}),/DRIVE_BLOCK_MISSING/);
+        assert.throws(()=>readDrive(output),/BLOCK_MISSING/);
+      }finally{renameSync(join(base,'unavailable'),target);}
+      break;
+    }
+  }
+  assert.equal(readdirSync(cfg.restore).length,count);
+  assert.deepEqual(readFileSync(manifest),raw);
+  await queued();const fallback=await measure({noApi:true});
+  assert(fallback.readback>1 && !fallback.writes && !fallback.gets);
+  assert.equal((await get()).error,undefined);
+  const other=tenant==='bpnm'?'document-manage':'bpnm';
+  assert.throws(()=>readDrive({...output,tenant:other}),/WRONG_TENANT/);
+  assert.equal(readDrive({...output,verifyOnly:true}).files,1001);
+});
+
+test('duplicate Drive cursors terminate, no repeated ready or autonomous requeue. Full rebuild keeps old points',async()=>{
+  await queued();
+  await assert.rejects(measure({stuck:true}),/DRIVE_LIMIT/);
+  const failed=await get();
+  assert.equal(failed.error,'DRIVE_LIMIT');assert(!failed.running && !failed.manual);
+  const idle=await measure();assert.equal(idle.writes+idle.gets+idle.lists,0);
+  const oldFiles=readdirSync(pool);
+  await queued('full');
+  const fresh=await measure();
+  const recent=await get();
+  assert.equal(fresh.gets,1001);assert(recent.last.full && !recent.error);
+  assert.equal(recent.last.stats.reused,0);
+  assert(oldFiles.every(name=>readdirSync(pool).includes(name)));
+  assert.equal(readDrive({...point(afterChange.id),verifyOnly:true}).files,1001);
+  assert.equal(readDrive({...point(recent.last.id),verifyOnly:true}).files,1001);
+  const oldProof=readDrive(point(afterChange.id));
+  const proof=JSON.parse(readFileSync(join(cfg.restore,oldProof.targetId,'drive-proof.json')));
+  await update({action:'verify',revision:recent.revision,proof},409);
+});
+
+test('one SQL change, replayed and concurrent acks, mid-scan change, quota stops and no cache in SQL',async()=>{
+  const before=await get();
+  const change=async n=>env.DB.prepare('INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)').bind('test_revision',String(n)).run();
+  await change(1);await queued();
+  const updateSql=await measure();
+  const now=await get();
+  assert(updateSql.gets===0 && updateSql.writes>0 && now.last.stats.sqlSent>0 && now.last.stats.sqlReused>0);
+  assert.equal(now.last.stats.reused,1001);
+  assert.equal(now.changed,before.changed);
+  const restored=readDrive(point(now.last.id));
+  const local=new DatabaseSync(join(cfg.restore,restored.targetId,'app.db'),{readOnly:true});
+  assert.equal(local.prepare("SELECT value FROM meta WHERE key='test_revision'").get().value,'1');
+  assert.equal(local.prepare("SELECT COUNT(*) n FROM meta WHERE key GLOB 'drive_backup_*'").get().n,0);local.close();
+  const opts={revision:now.revision,v3:true};
+  await queued();
+  const job=(await (await agent({...opts,action:'ready'})).json()).job;
+  const a={...opts,id:job.id,index:0};
+  const part=await (await agent({...a,action:'step'})).json();
+  assert(part.job.onlyCheck && !part.data && part.job.checks.length);
+  assert.equal((await agent({...a,action:'ack',hash:hex()})).status,409);
+  const ack=()=>agent({...a,action:'ack',hash:part.job.pending});
+  assert.deepEqual((await Promise.all([ack(),ack()])).map(r=>r.status).sort(),[200,409]);
+  assert.equal((await ack()).status,409);
+  assert.equal((await get()).running.parts,1);
+  await measure();
+  assert.equal((await get()).last.id,now.last.id);
+  // Change the database after the first inventory and before the validation pass.
+  const listing=env.BUCKET.list;
+  let changed=false;
+  env.BUCKET.list=async args=>{if(!changed){changed=true;await change(2);}return listing(args);};
+  try{
+    await queued();
+    await assert.rejects(measure(),/AGENT_HTTP_422/);
+    assert.equal((await get()).error,'SOURCE_CHANGED');
+    assert.equal((await get()).last.id,now.last.id);
+  }finally{env.BUCKET.list=listing;}
+  await queued();await measure();
+  assert.notEqual((await get()).last.id,now.last.id);
+  assert.equal((await agent({action:'ready',revision:now.revision})).status,409);
+  assert.equal((await get()).error,'AGENT_UPDATE');
+  await measure();assert.equal((await get()).error,undefined);
+});
+
+test('v3 still archives a source release once, read-only monitoring stays idle, timeout cannot restart the same slot',async()=>{
+  const v=await get(),stamp=await env.DB.prepare('SELECT total_changes() AS n').first();
+  await get();await feed(admin);await agent({action:'poll'});
+  assert.deepEqual(await env.DB.prepare('SELECT total_changes() AS n').first(),stamp);
+  deploy('c'.repeat(40));
+  await queued('source');
+  const release=await measure();
+  const after=await get();
+  assert.equal(after.lastSource.revision,'c'.repeat(40));
+  assert(release.writes>1 && !release.gets && !release.lists);
+  assert.equal(after.last.id,v.last.id);
+  assert.equal((await measure()).writes,0);
+  await queued();
+  const req={action:'ready',v3:true,revision:v.revision};
+  const {job}=await (await agent(req)).json();assert(job.incremental);
+  const key='drive_backup_agent:'+tenant;
+  const row=JSON.parse((await env.DB.prepare('SELECT value FROM meta WHERE key=?').bind(key).first()).value);
+  row.job.started-=49*3600000;
+  await env.DB.prepare('UPDATE meta SET value=? WHERE key=?').bind(JSON.stringify(row),key).run();
+  assert.equal((await (await agent(req)).json()).job,null);
+  const expired=await get();
+  assert.equal(expired.error,'JOB_TIMEOUT');assert.equal(expired.last.id,v.last.id);
+  assert.equal((await measure()).writes,0);
+});
+
+if(process.env.SYNTHETIC_DRIVE_LARGE==='1')test('restore 260 MiB without the previous 256 MiB limit',async()=>{
+  const data=Buffer.alloc(5*1024*1024,3),etag=sha(data);
+  for(let i=0;i<52;i++){
+    const key='uploads/large-'+i+'.pdf';
+    items.set(key,{key,data,etag,version:'1',size:data.length,uploaded:new Date(0)});
+  }
+  await queued();const result=await measure({large:true});
+  assert.equal(result.gets,52);
+  let s=await get();
+  for(let tick=0;s.running && tick<4;tick++){await measure({large:true});s=await get();}
+  assert(!s.running && !s.error && s.last.bytes>260*1024**2);
+  const report=readDrive(point(s.last.id));
+  assert.equal(report.files,1053);
+  assert.equal(report.bytes,s.last.bytes);
+  for(let i=0;i<52;i++)assert.equal(sha(readFileSync(join(cfg.restore,report.targetId,'uploads','large-'+i+'.pdf'))),etag);
+  console.log('large restore',report.bytes,report.files,'0 differences');
 });

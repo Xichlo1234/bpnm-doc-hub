@@ -870,7 +870,8 @@ export const api = {
   },
 
   async driveSchedule(body?:{action:'save';plan:import('../../../server/routes/driveBackup.ts').DrivePreferences;cancel?:string} |
-    {action:'queue'|'source';revision:string}): Promise<import('../../../server/routes/driveBackup.ts').DriveView> {
+    {action:'verify';revision:string;proof:unknown} |
+    {action:'queue'|'source'|'full';revision:string}): Promise<import('../../../server/routes/driveBackup.ts').DriveView> {
     const res=await customFetch(API_BASE+'/admin/drive-backup',body?
       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{signal:AbortSignal.timeout?.(9000)});
     if(!res.ok)throw new Error(((await res.json().catch(()=>({}))) as {code?:string}).code || 'DRIVE_SETTINGS');

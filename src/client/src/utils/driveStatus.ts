@@ -8,6 +8,8 @@ export function driveStatus(t:Translations, code?:string) {
     case 'SIGNAL_DELAYED': return {label:t.driveLate, hint:t.driveLateHelp};
     case 'NO_SIGNAL': return {label:t.driveLost, hint:t.driveStale};
     case 'DRIVE_ACCESS': return {label:t.driveAccessDenied, hint:t.driveAccessHelp};
+    case 'DRIVE_BLOCK_MISSING': return {label:t.driveBlockMissing, hint:t.driveBlockHelp};
+    case 'AGENT_UPDATE': return {label:t.driveUpdate, hint:t.driveUpdateHint};
     case 'DRIVE_WRITE': case 'DRIVE_READBACK': return {label:t.driveWriteIssue, hint:t.driveCheck};
     case 'DRIVE_UNAVAILABLE': return {label:t.driveUnknown, hint:t.driveRetryHint};
     case 'NO_PROGRESS': return {label:t.driveAlert, hint:t.driveStalled};

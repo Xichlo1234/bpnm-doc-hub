@@ -496,6 +496,15 @@
 .drive-hint { display: block; margin-top: 3px; color: var(--text-primary); }
 @container settings (max-width: 740px) { .drive-shortcut { width: 100%; } }
 .drive-schedule h3 { scroll-margin-top: 120px; }
+.drive-increment { background: var(--bg-hover); padding: 14px; border-radius: var(--radius-md); margin-block: 12px; }
+.drive-increment > strong { display: flex; align-items: center; gap: 8px; }
+.drive-increment > strong svg { color: var(--accent-primary); }
+.drive-increment dl { grid-template-columns: repeat(auto-fit,minmax(min(100%,150px),1fr)); }
+.drive-increment dd { font-size: 16px; font-variant-numeric: tabular-nums; }
+.drive-increment p { margin: 6px 0 0; }
+.drive-verify, .drive-schedule .backup-meta { overflow-wrap: anywhere; min-width: 0; }
+.drive-schedule .drive-drill { color: var(--success-text); font-weight: 600; }
+.drive-verify { margin-top: 12px; }
 .drive-schedule .drive-source { margin-block: 8px 16px; padding: 8px 14px 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
 .drive-source small { display: block; }
 .drive-enable input { flex: none; }

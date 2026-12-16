@@ -972,6 +972,28 @@ backupOld,Không có bản đã thử trong {hours} giờ qua,No recovery-tested
 backupDrill,Thiếu hoặc quá hạn diễn tập độc lập,Independent drill missing or overdue,មិនទាន់សាកល្បងឯករាជ្យ ឬហួសកំណត់
 backupIssue,Bản mới nhất gặp lỗi,Latest backup failed,ច្បាប់ចម្លងថ្មីបំផុតមានបញ្ហា
 backupScope,Kết quả diễn tập không cấp quyền chuyển hệ thống. Liên kết Drive trong chi tiết hồ sơ chỉ lưu địa chỉ.,A drill does not authorize cutover. Drive links on individual records save only the URL.,ការសាកល្បងមិនផ្តល់សិទ្ធិប្តូរប្រព័ន្ធទេ។ តំណ Drive ក្នុងឯកសាររក្សាទុកតែអាសយដ្ឋាន។
+driveIncrement,Sao lưu gia tăng,Incremental backup,ការបម្រុងទុកបន្ថែម
+driveIncrementHint,Chỉ gửi tệp và phần cơ sở dữ liệu mới hoặc đã thay đổi. Giữ cả thư mục blocks-v3 và các mốc phục hồi.,Only new or changed files and database blocks are sent. Keep the blocks-v3 folder and recovery points together.,ផ្ញើតែឯកសារ និងប្លុកទិន្នន័យថ្មី ឬបានផ្លាស់ប្ដូរ។ រក្សាថត blocks-v3 និងចំណុចស្ដាររួមគ្នា។
+driveAdded,Tệp gửi mới,Files sent,ឯកសារបានផ្ញើ
+driveReused,Tệp dùng lại,Files reused,ឯកសារប្រើឡើងវិញ
+driveSent,Dữ liệu gửi trước mã hóa,Sent before encryption,ទិន្នន័យផ្ញើមុនអ៊ិនគ្រីប
+driveSql,Phần CSDL gửi / tổng,Database blocks sent / total,ប្លុកទិន្នន័យផ្ញើ / សរុប
+driveIncrementRunning,Đang kiểm tra · {files} tệp · {size},Checking · {files} files · {size},កំពុងផ្ទៀងផ្ទាត់ · {files} ឯកសារ · {size}
+driveUnchanged,"Đã kiểm tra, dữ liệu không đổi","Checked, no changes",បានពិនិត្យ គ្មានការផ្លាស់ប្ដូរ
+drivePointCreated,Đã ghi mốc phục hồi,Recovery point saved,បានរក្សាទុកចំណុចស្ដារ
+driveBaseline,Lần sao lưu gia tăng đầu tiên cần tạo một bản đầy đủ.,The first incremental run needs a full baseline.,ត្រូវការច្បាប់ចម្លងពេញលេញសម្រាប់ការបម្រុងទុកដំបូង។
+driveFull,Tạo lại bản đầy đủ,Create fresh full backup,បង្កើតច្បាប់ចម្លងពេញលេញថ្មី
+driveFullConfirm,"Gửi lại toàn bộ dữ liệu vào các tệp mới trên Drive, giữ nguyên bản cũ và lịch hiện tại. Tiếp tục?",Send all data to new files on Drive while preserving previous copies and the schedule?,ផ្ញើទិន្នន័យទាំងអស់ទៅឯកសារថ្មីលើ Drive ដោយរក្សាច្បាប់ចម្លងចាស់ និងកាលវិភាគ?
+driveProofTitle,Kiểm chứng phục hồi và tạo bản đầy đủ,Verify recovery and create a full backup,ផ្ទៀងផ្ទាត់ការស្ដារ និងបង្កើតច្បាប់ចម្លងពេញលេញ
+driveProofHint,Phục hồi thử vào thư mục trống bằng công cụ drive:restore. Chỉ chọn tệp drive-proof.json do công cụ tạo cho mốc gần nhất. Không tải khóa lên.,Restore into an empty directory with drive:restore. Select only the generated drive-proof.json for the latest recovery point. Never upload keys.,សាកល្បងស្ដារទៅថតទទេដោយប្រើ drive:restore។ ជ្រើសតែ drive-proof.json សម្រាប់ចំណុចស្ដារចុងក្រោយ។ កុំបង្ហោះសោ។
+driveImportProof,Nhập biên bản phục hồi thử,Import restore proof,នាំចូលភស្តុតាងស្ដារ
+driveProofAccepted,Đã kiểm chứng phục hồi ngoại tuyến,Offline restore verified,បានផ្ទៀងផ្ទាត់ការស្ដារក្រៅបណ្ដាញ
+driveProofWarnings,{count} cảnh báo,{count} warnings,{count} ការព្រមាន
+driveProofError,"Biên bản không hợp lệ, đã nhập hoặc không khớp mốc sao lưu gần nhất.","Proof invalid, already imported or for a different recovery point.",ភស្តុតាងមិនត្រឹមត្រូវ បាននាំចូលរួច ឬមិនត្រូវនឹងចំណុចចុងក្រោយ។
+driveBlockMissing,Thiếu hoặc sai dữ liệu trên Drive,Missing or damaged Drive data,ទិន្នន័យនៅលើ Drive បាត់ ឬខូច
+driveBlockHelp,"Giữ nguyên các bản cũ, kiểm tra thùng rác Drive và thư mục blocks-v3. Nếu nguồn còn đầy đủ, chọn Tạo lại bản đầy đủ.","Preserve existing copies. Check Drive trash and blocks-v3. If the source is intact, create a fresh full backup.",រក្សាច្បាប់ចម្លងចាស់។ ពិនិត្យធុងសំរាម Drive និង blocks-v3។ បង្កើតច្បាប់ចម្លងថ្មីបើប្រភពពេញលេញ។
+driveUpdate,Cần cập nhật Apps Script,Apps Script update required,ត្រូវធ្វើបច្ចុប្បន្នភាព Apps Script
+driveUpdateHint,Cập nhật Code.gs trong đúng dự án và giữ nguyên khóa cùng trigger.,Update Code.gs in the correct project and preserve the keys and trigger.,ធ្វើបច្ចុប្បន្នភាព Code.gs ក្នុងគម្រោងត្រឹមត្រូវ រក្សាសោ និង trigger។
 driveTitle,Sao lưu tự động lên Google Drive,Automatic Google Drive backups,ការបម្រុងទុកស្វ័យប្រវត្តិទៅ Google Drive
 driveOn,Lịch dữ liệu đang bật,Data schedule on,កាលវិភាគទិន្នន័យបានបើក
 driveOff,Lịch dữ liệu đang tắt,Data schedule off,កាលវិភាគទិន្នន័យបានបិទ

@@ -3,6 +3,7 @@
 import { readSource, type SourceRun } from './driveRelease.ts';
 import { Buffer } from 'node:buffer';
 import type { SqlDatabase } from '../db/database.ts';
+import type { Incremental, Delta } from './driveIncremental.ts';
 
 export class BackupFailure extends Error {}
 export function need(condition:unknown, code:string): asserts condition {
@@ -35,14 +36,14 @@ export const controlKey=(tenant:string)=>'drive_backup_agent:'+tenant;
 export type Phase='database'|'objects'|'checkObjects'|'checkDatabase'|'manifest';
 export interface Position {
   phase:Phase; table:number; offset:number; after:string; dbHash:string; objectHash:string;
-  cursor?:string;
+  cursor?:string; rowid?:string;
   checkHash:string; count:number; bytes:number; records:number; rows:number;
 }
 export function initial():Position{
   return {phase:'database',table:0,offset:0,after:'',dbHash:'',objectHash:'',checkHash:'',count:0,bytes:0,records:0,rows:0};
 }
-export type Run={format?:2;source?:SourceRun;id:string; started:number; index:number; chain:string; pos:Position; keyId:string;
-  pending?:{hash:string; pos:Position; final:boolean}};
+export type Run={format?:2|3;incremental?:Incremental;source?:SourceRun;id:string; started:number; index:number; chain:string; pos:Position; keyId:string;
+  pending?:{hash:string; pos:Position; final:boolean;delta?:Delta}};
 export async function archiveKeyId(env:ActiveDrive){
   return (await digest(Buffer.concat([secret(env.DRIVE_ARCHIVE_KEY),secret(env.DRIVE_MANIFEST_KEY)]))).slice(0,24);
 }
@@ -61,7 +62,7 @@ const required=['documents','contracts','partners','attachments','users','d1_mig
 
 // SQLite encodes literals itself. Integers never pass through a JS number and
 // hex protects embedded NULs. Bound the number of queries per Google invocation.
-async function sqlChunk(env:ActiveDrive,p:Position,fast:boolean){
+export async function sqlChunk(env:ActiveDrive,p:Position,fast:boolean,seek=false){
   const db=env.DB;
   const objects=(await db.prepare("SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' ORDER BY type,name")
     .all<{type:string;name:string;sql:string}>()).results;
@@ -79,10 +80,15 @@ async function sqlChunk(env:ActiveDrive,p:Position,fast:boolean){
     const cols=fields.map(f=>quote(f.name));
     const values=cols.map(c=>"CASE typeof("+c+") WHEN 'text' THEN 'CAST(X'''||hex("+c+")||''' AS TEXT)' WHEN 'real' THEN printf('%!.17g',"+c+") ELSE quote("+c+") END").join("||','||");
     // Do not reactivate a saved schedule on a restored installation.
-    const where=name==='meta'?" WHERE key NOT IN ('drive_backup_agent:document-manage','drive_backup_agent:bpnm')":'';
-    const query='SELECT '+values+' AS line FROM '+quote(name)+where+' ORDER BY rowid LIMIT ? OFFSET ?';
+    // Backup checkpoints and the opaque block cache must never back themselves up.
+    const filter=name==='meta'?"key NOT GLOB 'drive_backup_ref:*' AND key NOT IN ('drive_backup_agent:document-manage','drive_backup_agent:bpnm')":'';
+    const clauses=[filter,seek && p.rowid!==undefined?'rowid>CAST(? AS INTEGER)':''].filter(Boolean);
+    const where=clauses.length?' WHERE '+clauses.join(' AND '):'';
+    const query='SELECT '+values+' AS line'+(seek?',CAST(rowid AS TEXT) AS rid':'')+' FROM '+quote(name)+where+
+      ' ORDER BY rowid LIMIT ?'+(seek?'':' OFFSET ?');
     const take=fast && name==='file_chunks'?Math.min(2,remaining):remaining;
-    const rows=(await db.prepare(query).bind(take,p.offset).all<{line:string}>()).results;
+    const args=seek?(p.rowid===undefined?[take]:[p.rowid,take]):[take,p.offset];
+    const rows=(await db.prepare(query).bind(...args).all<{line:string;rid:string}>()).results;
     for(const row of rows){
       need(typeof row.line==='string','SQL_INVALID');
       sql+='INSERT INTO '+quote(name)+' ('+cols.join(',')+') VALUES ('+row.line+');\n';
@@ -91,7 +97,8 @@ async function sqlChunk(env:ActiveDrive,p:Position,fast:boolean){
         if(['documents','contracts','partners'].includes(name))p.records++;
       }
     }
-    if(rows.length<take){p.table++;p.offset=0;}else p.offset+=rows.length;
+    if(rows.length<take){p.table++;p.offset=0;delete p.rowid;}
+    else {p.offset+=rows.length;if(seek)p.rowid=rows.at(-1)!.rid;}
     remaining-=rows.length;
     if(sql.length>1024*1024 || (fast && name==='file_chunks' && rows.length===take))break;
   }
@@ -116,7 +123,7 @@ const references="SELECT file_key AS k,NULL AS h,file_size AS n FROM documents U
   "SELECT file_key,NULL,file_size FROM contracts UNION ALL SELECT file_key,sha256,size FROM attachments UNION ALL "+
   "SELECT key,sha256,size FROM file_uploads WHERE key NOT IN (SELECT key FROM storage_cleanup WHERE status IN ('pending','deleted'))";
 
-async function objectChunk(env:ActiveDrive,p:Position,fast:boolean){
+export async function inventoryPage(env:ActiveDrive,p:Position,fast:boolean){
   const listing=await env.BUCKET.list({limit:fast?fastLimits.objects:24,...(p.cursor?{cursor:p.cursor}:{})});
   need(!listing.truncated || (listing.objects.length && listing.cursor && listing.cursor!==p.cursor),'PAGE_MISSING');
   const page:R2Object[]=[];
@@ -135,15 +142,9 @@ async function objectChunk(env:ActiveDrive,p:Position,fast:boolean){
   const done=consumed && !listing.truncated;
   if(consumed)p.cursor=listing.truncated?listing.cursor:undefined;
   const description=JSON.stringify(page.map(o=>[o.key,o.size,o.etag,o.version,o.uploaded.toISOString()]));
-  if(p.phase==='checkObjects'){
-    p.checkHash=await chain(p.checkHash,description);
-    p.after=end;
-    if(done){
-      need(p.checkHash===p.objectHash,'SOURCE_CHANGED');
-      p.phase='checkDatabase';p.checkHash='';p.table=0;p.offset=0;
-    }
-    return null;
-  }
+  return {page,bytes,done,end,description};
+}
+export async function readObjects(env:ActiveDrive,page:R2Object[],fast:boolean){
   const one=async(item:R2Object)=>{
     const obj=await env.BUCKET.get(item.key);
     need(obj && obj.etag===item.etag && obj.version===item.version,'SOURCE_CHANGED');
@@ -155,22 +156,36 @@ async function objectChunk(env:ActiveDrive,p:Position,fast:boolean){
       Metadata:obj.customMetadata??{},StorageClass:obj.storageClass};
     return {key:item.key,size:data.length,sha256:await digest(data),metadata,body:Buffer.from(data).toString('base64')};
   };
-  // Promise.all preserves the inventory order. Limit outstanding reads and
-  // drain each group before reading the next one, including when a part fails.
   const items:Awaited<ReturnType<typeof one>>[]=[];
   const width=fast?fastLimits.parallel:1;
-  for(let i=0;i<page.length;i+=width){
-    items.push(...await Promise.all(page.slice(i,i+width).map(one)));
-  }
+  for(let i=0;i<page.length;i+=width)items.push(...await Promise.all(page.slice(i,i+width).map(one)));
+  return items;
+}
+export async function checkReferences(env:ActiveDrive,after:string,end:string,done:boolean,
+  items:{key:string;size:number;sha256:string}[]){
   const refs=await env.DB.prepare('SELECT DISTINCT k,h,n FROM ('+references+
     ") WHERE k GLOB 'uploads/*' AND k > ? AND (?=1 OR k<=?) AND NOT EXISTS (SELECT 1 FROM uploaded_files WHERE key=k)")
-    .bind(p.after,Number(done),end).all<{k:string;h:string|null;n:number|null}>();
+    .bind(after,Number(done),end).all<{k:string;h:string|null;n:number|null}>();
   for(const ref of refs.results){
     const f=items.find(v=>v.key===ref.k);
     need(f,'FILE_MISSING');
     need(!ref.h || f.sha256===ref.h,'FILE_HASH');
     need(!ref.n || f.size===ref.n,'FILE_SIZE');
   }
+}
+export async function objectChunk(env:ActiveDrive,p:Position,fast:boolean){
+  const {page,bytes,done,end,description}=await inventoryPage(env,p,fast);
+  if(p.phase==='checkObjects'){
+    p.checkHash=await chain(p.checkHash,description);
+    p.after=end;
+    if(done){
+      need(p.checkHash===p.objectHash,'SOURCE_CHANGED');
+      p.phase='checkDatabase';p.checkHash='';p.table=0;p.offset=0;
+    }
+    return null;
+  }
+  const items=await readObjects(env,page,fast);
+  await checkReferences(env,p.after,end,done,items);
   p.after=end;p.bytes+=bytes;p.count+=items.length;
   p.objectHash=await chain(p.objectHash,description);
   if(done){p.phase='checkObjects';p.after='';}

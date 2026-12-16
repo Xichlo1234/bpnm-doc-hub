@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, CloudUpload, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, CloudUpload, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { DrivePreferences, DriveView } from '../../../server/routes/driveBackup.ts';
 import { api } from '../services/api.ts';
 import { useLanguage } from '../context/LanguageContext.tsx';
@@ -35,7 +35,7 @@ export function useDriveMonitor(admin:boolean){
     if(!admin){setSaved(undefined);setUnavailable(false);return;}
     function offline(){request.current++;setUnavailable(true);}
     void refresh();
-    const timer=setInterval(refresh,running?10000:30000);
+    const timer=setInterval(()=>{if(!document.hidden && navigator.onLine)void refresh();},running?10000:30000);
     window.addEventListener('offline',offline);
     window.addEventListener('online',refresh);
     window.addEventListener('focus',refresh);
@@ -96,8 +96,9 @@ export function DriveSchedule({monitor}:{monitor:Monitor}){
     if(location.hash==='#drive-heading')document.getElementById('drive-heading')?.scrollIntoView();
   },[]);
   const pending=saved?.running?.id || (saved?.manual?'queue':saved?.sourcePending?'source':undefined);
-  async function submit(action:'save'|'queue'|'source'){
+  async function submit(action:'save'|'queue'|'source'|'full'){
     if(!form || busy)return;
+    if(action==='full' && !window.confirm(t.driveFullConfirm))return;
     if(action==='save' && pending && !window.confirm(t.driveCancelPending))return;
     setBusy(true);setError('');setNotice('');
     try{
@@ -112,6 +113,24 @@ export function DriveSchedule({monitor}:{monitor:Monitor}){
   const source=saved?.lastSource && saved.folderUrl.endsWith('/'+saved.lastSource.folderId)?saved.lastSource:undefined;
   const sourceCurrent=!!source && source.revision===saved?.sourceVersion;
   const last=saved?.last && saved.folderUrl.endsWith('/'+saved.last.folderId)?saved.last:undefined;
+  const stats=saved?.running?.stats??last?.stats;
+  const picker=useRef<HTMLInputElement>(null);
+  async function importProof(file?:File){
+    if(!file || busy || !last?.manifest || !saved)return;
+    setBusy(true);setError('');setNotice('');
+    try{
+      if(file.name!=='drive-proof.json' || file.size>2048)throw Error();
+      const proof=JSON.parse(await file.text());
+      // Never forward arbitrary files, keys, or the full restore report.
+      if(!proof || proof.id!==last.id || proof.manifest!==last.manifest || proof.tenant!==saved.tenant ||
+        ![proof.mac,proof.tableHash,proof.fileHash].every(h=>typeof h==='string' && /^[a-f0-9]{64}$/.test(h)) ||
+        ![proof.records,proof.files,proof.warnings,proof.verifiedAt].every(Number.isSafeInteger) ||
+        typeof proof.targetId!=='string' || !/^[a-f0-9-]{36}$/.test(proof.targetId) ||
+        Object.keys(proof).length!==11)throw Error();
+      monitor.accept(await api.driveSchedule({action:'verify',proof,revision:saved.revision}));
+      setNotice(t.driveProofAccepted);
+    }catch{setError(t.driveProofError);}finally{setBusy(false);}
+  }
   const weekdays=Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(language,{weekday:'long',timeZone:'UTC'})
     .format(new Date(Date.UTC(2024,0,7+i))));
   return <section className="backup-panel drive-schedule" aria-labelledby="drive-heading">
@@ -127,6 +146,19 @@ export function DriveSchedule({monitor}:{monitor:Monitor}){
     <DriveSignal monitor={monitor}/>
     {form && saved && <>
       <p>{t.driveExplanation}</p>
+      {saved.incremental && <div className="drive-increment">
+        <strong><ShieldCheck size={17} aria-hidden="true"/>{t.driveIncrement}</strong>
+        <small>{t.driveIncrementHint}</small>
+        {stats && <dl aria-live="polite">
+          <div><dt>{t.driveAdded}</dt><dd>{stats.added}</dd></div>
+          <div><dt>{t.driveReused}</dt><dd>{stats.reused}</dd></div>
+          <div><dt>{t.driveSent}</dt><dd>{formatFileSize(stats.bytesSent)}</dd></div>
+          <div><dt>{t.driveSql}</dt><dd>{stats.sqlSent} / {stats.sqlSent+stats.sqlReused}</dd></div>
+        </dl>}
+        {saved.running?.stats?<p role="status">{tf('driveIncrementRunning',{files:saved.running.files,size:formatFileSize(saved.running.bytes)})}</p>:
+          last?.checkedAt?<p>{last.unchanged?t.driveUnchanged:t.drivePointCreated} · {date(last.checkedAt)}</p>:
+          <p>{t.driveBaseline}</p>}
+      </div>}
       <fieldset disabled={busy}>
         <label>{t.driveDestination}
           <input type="url" className="form-input" maxLength={500} autoComplete="off"
@@ -191,7 +223,7 @@ export function DriveSchedule({monitor}:{monitor:Monitor}){
         <div><dt>{t.driveCopy}</dt><dd>{date(last?.completed)}</dd></div>
         <div><dt>{t.driveSourceCopy}</dt><dd>{date(source?.completed)}</dd></div>
       </dl>}
-      {saved.running && <p role="status">{saved.running.source && t.driveSourceCopy+' · '}{tf('driveRunning',{count:saved.running.parts})}</p>}
+      {saved.running && !saved.running.stats && <p role="status">{saved.running.source && t.driveSourceCopy+' · '}{tf('driveRunning',{count:saved.running.parts})}</p>}
       {!saved.running && pending && <p role="status">{t.driveQueued}</p>}
       {saved.error && <aside role="alert">{t.driveFailure} · {date(saved.failedAt)} · {saved.error}</aside>}
       {saved.sourceError && <aside role="alert">{t.driveSourceCopy} · {date(saved.sourceFailedAt)} · {saved.sourceError}</aside>}
@@ -203,8 +235,25 @@ export function DriveSchedule({monitor}:{monitor:Monitor}){
       {last && <div className="backup-meta">
         <code>{last.id}</code>
         <span>{tf('backupMetrics',{records:last.records,files:last.count,size:formatFileSize(last.bytes)})}</span>
-        <span>{t.driveUnverified}</span>
+        {last.drill?<span className="drive-drill">{t.driveProofAccepted} · {date(last.drill.verifiedAt)} · {tf('driveProofWarnings',{count:last.drill.warnings})}</span>:
+          <span>{t.driveUnverified}</span>}
       </div>}
+      {saved.incremental && <details className="drive-verify">
+        <summary>{t.driveProofTitle}</summary>
+        <p>{t.driveProofHint}</p>
+        {last?.manifest && <p>SHA-256 · <code>{last.manifest}</code></p>}
+        <div className="backup-meta">
+          {last?.manifest && <>
+            <input hidden type="file" ref={picker} accept=".json" onChange={e=>{
+              const file=e.target.files?.[0];e.target.value='';void importProof(file);
+            }}/>
+            <button type="button" className="kt-btn kt-btn--secondary" disabled={busy || unavailable || dirty || !!pending}
+              onClick={()=>picker.current?.click()}>{t.driveImportProof}</button>
+          </>}
+          <button type="button" className="kt-btn kt-btn--secondary" disabled={busy || unavailable || dirty || !!pending || !saved.configured || !saved.folderUrl}
+            onClick={()=>submit('full')}>{t.driveFull}</button>
+        </div>
+      </details>}
     </>}
     {notice && <p role="status">{notice}</p>}
     {error && <aside role="alert">{error}</aside>}

@@ -6,6 +6,7 @@ import { archiveKeyId, BackupFailure, controlKey, digest, initial, isReady, need
   type DriveEnv, type Run } from '../utils/driveParts.ts';
 
 import { sourceVersion, type SourceRun } from '../utils/driveRelease.ts';
+import {applyDelta,emptyStats,prepareIncrement,type Stats,type Point,type Delta} from '../utils/driveIncremental.ts';
 
 const periods=['hourly','daily','weekly'] as const;
 const preferences=z.object({
@@ -13,13 +14,15 @@ const preferences=z.object({
   frequency:z.enum(periods),time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),weekday:z.number().int().min(0).max(6)
 }).strict();
 export type DrivePreferences=z.infer<typeof preferences>;
-type Success={id:string; started:number; completed:number; count:number; bytes:number; records:number; folderId:string};
+type Success={id:string; started:number; completed:number; count:number; bytes:number; records:number; folderId:string;
+  point?:Point;stats?:Stats;unchanged?:boolean;checkedAt?:number;full?:boolean;
+  drill?:{verifiedAt:number;warnings:number}};
 type State=DrivePreferences & {changed:number; editor:string; manual:boolean; lastSlot?:number; heartbeat?:number;
-  error?:string; failedAt?:number; job?:Run; last?:Success;
+  error?:string; failedAt?:number; job?:Run; last?:Success; v3?:boolean;forceFull?:boolean;
   sourcePending?:boolean; lastSource?:(SourceRun & {folderId:string;id:string;completed:number;keyId:string});
   sourceError?:string; sourceFailedAt?:number; failedRevision?:string; lastStep?:number;
   sourceHistory?:NonNullable<State['lastSource']>[]};
-type Current={db:SqlDatabase;key:string;old:string|null;state:State};
+type Current={db:SqlDatabase;key:string;old:string|null;state:State;rows?:Delta['rows']};
 
 export function driveFolderId(raw:string){
   if(!raw)return '';
@@ -52,8 +55,22 @@ async function current(env:DriveEnv):Promise<Current>{
     weekday:1,changed:0,editor:'',manual:false};
   return {db,key,old,state};
 }
-async function commit({db,key,old,state}:Current){
+async function commit({db,key,old,state,rows}:Current){
   const raw=JSON.stringify(state);
+  if(old!==null && rows?.length){
+    // Write only newly acknowledged opaque handles, atomically with the job.
+    // Both statements compare the prior checkpoint. A losing concurrent
+    // request cannot create references or advance a newer job.
+    const [,changed]=await db.batch([
+      db.prepare("INSERT INTO meta(key,value) SELECT json_extract(j.value,'$.key'),json_extract(j.value,'$.value') "+
+        "FROM json_each(?) AS j WHERE EXISTS(SELECT 1 FROM meta WHERE key=? AND value=?) "+
+        "ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE meta.value<>excluded.value")
+        .bind(JSON.stringify(rows),key,old),
+      db.prepare('UPDATE meta SET value=? WHERE key=? AND value=? RETURNING key').bind(raw,key,old)
+    ]);
+    need(changed.results.length===1,'PLAN_CONFLICT');
+    return;
+  }
   const result=old===null?
     await db.prepare('INSERT OR IGNORE INTO meta(key,value) VALUES (?,?) RETURNING key').bind(key,raw).first():
     await db.prepare('UPDATE meta SET value=? WHERE key=? AND value=? RETURNING key').bind(raw,key,old).first();
@@ -91,18 +108,29 @@ function archived(s:State,folder:string){
 }
 function view(state:State,env:DriveEnv){
   const {revision,folderUrl,enabled,frequency,time,weekday,heartbeat,error,failedAt,job,manual,last}=state;
-  return {revision,folderUrl,enabled,frequency,time,weekday,heartbeat,error,failedAt,manual,last,
+  return {revision,folderUrl,enabled,frequency,time,weekday,heartbeat,error,failedAt,manual,
+    incremental:state.v3===true,last:last?{...last,point:undefined,manifest:last.point?.manifest}:undefined,
     tenant:env.ANDROID_TENANT,configured:isReady(env),changed:state.changed,
     includeSource:state.includeSource!==false,sourceVersion:sourceVersion()?.revision,
     lastSource:archived(state,driveFolderId(folderUrl))??state.lastSource,sourcePending:!!state.sourcePending,sourceError:state.sourceError,
     sourceFailedAt:state.sourceFailedAt,warning:driveWarning(state,Date.now(),isReady(env)),
     running:job?{id:job.id,started:job.started,parts:job.index,source:!!job.source,files:job.pos.count,
-      bytes:job.pos.bytes,phase:job.pos.phase}:null};
+      bytes:job.pos.bytes,phase:job.pos.phase,stats:job.incremental?.stats}:null};
 }
 export type DriveView=ReturnType<typeof view>;
+const sha=z.string().regex(/^[a-f0-9]{64}$/);
+// The offline verifier signs this exact projection after materialising and
+// checking an isolated SQLite database and all files. No keys in the UI.
+const drill=z.object({
+  tenant:z.enum(['document-manage','bpnm']),id:z.uuid(),manifest:sha,verifiedAt:z.number().int().positive(),
+  targetId:z.uuid(),records:z.number().int().nonnegative(),files:z.number().int().nonnegative(),
+  tableHash:sha,fileHash:sha,warnings:z.number().int().nonnegative(),mac:sha
+}).strict();
 const configRequest=z.discriminatedUnion('action',[
+  z.object({action:z.literal('verify'),proof:drill,revision:z.string().max(36)}).strict(),
   z.object({action:z.literal('save'),plan:preferences,cancel:z.string().max(36).optional()}).strict(),
   z.object({action:z.literal('source'),revision:z.string().max(36)}).strict(),
+  z.object({action:z.literal('full'),revision:z.string().max(36)}).strict(),
   z.object({action:z.literal('queue'),revision:z.string().max(36)}).strict()
 ]);
 
@@ -120,14 +148,25 @@ driveAdmin.post('/',async c=>{
   const data=input.data, record=await current(env), s=record.state;
   try{
     need(s.revision===(data.action==='save'?data.plan.revision:data.revision),'PLAN_CONFLICT');
-    if(data.action!=='save'){
+    if(data.action==='verify'){
+      const {mac,...proof}=data.proof,last=s.last;
+      need(isReady(env) && last?.point && last.folderId===driveFolderId(s.folderUrl) &&
+        proof.tenant===env.ANDROID_TENANT && last.id===proof.id && proof.manifest===last.point.manifest &&
+        last.point.keyId===await archiveKeyId(env) && proof.records===last.records && proof.files===last.count &&
+        proof.verifiedAt>=last.started && proof.verifiedAt<=Date.now()+120000 &&
+        proof.verifiedAt>(last.drill?.verifiedAt??0),'PROOF_INVALID');
+      const key=await crypto.subtle.importKey('raw',secret(env.DRIVE_MANIFEST_KEY),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+      need(await crypto.subtle.verify('HMAC',key,secret(mac),new TextEncoder().encode('drive-drill-v3/'+JSON.stringify(proof))),'PROOF_INVALID');
+      last.drill={verifiedAt:proof.verifiedAt,warnings:proof.warnings};
+    }else if(data.action!=='save'){
       need(isReady(env) && !!driveFolderId(s.folderUrl),'NOT_CONFIGURED');
       need(!pendingId(s),'JOB_BUSY');
       if(data.action==='source'){
         need(sourceVersion() && env.ASSETS && !s.sourcePending,'SOURCE_UNAVAILABLE');
         s.sourcePending=true;
       }else{
-        s.manual=true;
+        if(data.action==='full')need(s.v3,'AGENT_UPDATE');
+        s.manual=true;s.forceFull=data.action==='full';
       }
     }else{
       const plan=data.plan;
@@ -143,7 +182,7 @@ driveAdmin.post('/',async c=>{
       record.state={...plan,includeSource:plan.includeSource??s.includeSource,folderUrl:url,
         revision:crypto.randomUUID(),editor:getAuthUser(c)!.id,changed:sameSchedule?s.changed:Date.now(),
         manual:false,last:s.last,lastSource:s.lastSource,sourceHistory:s.sourceHistory,
-        ...(sameFolder?{heartbeat:s.heartbeat,error:s.error,failedAt:s.failedAt,lastSlot:s.lastSlot,
+        ...(sameFolder?{heartbeat:s.heartbeat,v3:s.v3,error:s.error,failedAt:s.failedAt,lastSlot:s.lastSlot,
           ...(plan.includeSource===false?{}:{sourceError:s.sourceError,sourceFailedAt:s.sourceFailedAt,failedRevision:s.failedRevision})}:{})};
     }
     await commit(record);
@@ -158,15 +197,19 @@ const requestSchema=z.object({
   action:z.enum(['poll','ready','step','ack','failure']),tenant:z.enum(['document-manage','bpnm']),
   advance:z.boolean().optional(),time:z.number().int(),nonce:z.uuid(),revision:z.string().max(36).optional(),id:z.uuid().optional(),
   index:z.number().int().min(0).optional(),hash:z.string().regex(/^[a-f0-9]{64}$/).optional(),
-  error:z.enum(['DRIVE_ACCESS','DRIVE_WRITE','DRIVE_READBACK','AGENT_INTERRUPTED']).optional()
+  v3:z.boolean().optional(),
+  error:z.enum(['DRIVE_ACCESS','DRIVE_WRITE','DRIVE_READBACK','AGENT_INTERRUPTED','DRIVE_BLOCK_MISSING','DRIVE_LIMIT']).optional()
 }).strict();
 
-const jobInfo=(job?:Run)=>job?{id:job.id,index:job.index,pending:job.pending?.hash,final:job.pending?.final}:null;
+const jobInfo=(job?:Run)=>job?{id:job.id,index:job.index,pending:job.pending?.hash,final:job.pending?.final,
+  incremental:job.incremental?true:undefined,checks:job.pending?.delta?.checks,
+  onlyCheck:job.pending?.delta?.onlyCheck,reuseId:job.pending?.delta?.reuseId}:null;
 function markFailed(s:State,error:string){
   if(s.job?.source){
     s.sourceError=error;s.sourceFailedAt=Date.now();s.failedRevision=s.job.source.revision;s.sourcePending=false;
   }else{
     s.error=error;s.failedAt=Date.now();s.manual=false;s.sourcePending=false;
+    if(s.job)s.lastSlot=dueSlot(s,s.failedAt);
   }
   delete s.job;delete s.lastStep;
 }
@@ -193,8 +236,9 @@ export async function driveAgent(c:Context){
   try{
     const record=await current(env),s=record.state;
     const folder=driveFolderId(s.folderUrl);
-    if(a.action==='poll')return c.json({protocol:2,folder,revision:s.revision,job:jobInfo(s.job)});
+    if(a.action==='poll')return c.json({protocol:2,incremental:3,folder,revision:s.revision,job:jobInfo(s.job)});
     need(folder && a.revision===s.revision,'PLAN_CONFLICT');
+    need(!s.job?.incremental || a.v3,'AGENT_UPDATE');
     if(a.action==='failure'){
       need(s.job?.id===a.id && s.job?.index===a.index,'PLAN_CONFLICT');
       markFailed(s,a.error??'DRIVE_WRITE');
@@ -202,15 +246,33 @@ export async function driveAgent(c:Context){
       return c.json({ok:true});
     }
     if(a.action==='ready'){
+      if(s.v3 && !a.v3 && !s.job){
+        if(s.error!=='AGENT_UPDATE'){s.error='AGENT_UPDATE';s.failedAt=now;await commit(record);}
+        throw new BackupFailure('AGENT_UPDATE');
+      }
+      s.v3=!!a.v3;
       s.heartbeat=now;
-      if(s.error==='DRIVE_ACCESS'){delete s.error;delete s.failedAt;}
+      if(s.error==='DRIVE_ACCESS'||s.error==='AGENT_UPDATE'){delete s.error;delete s.failedAt;}
       if(s.sourceError==='DRIVE_ACCESS'){delete s.sourceError;delete s.sourceFailedAt;}
-      if(s.job && now-s.job.started>4*3600000)markFailed(s,'JOB_TIMEOUT');
+      if(s.job && (now-s.job.started>(s.job.incremental?48:4)*3600000 ||
+        now-(s.lastStep??s.job.started)>4*3600000)){
+        markFailed(s,'JOB_TIMEOUT');
+        await commit(record);
+        return c.json({job:null});
+      }
       const slot=dueSlot(s,now);
       if(!s.job && (s.manual || (s.enabled && slot>=s.changed && slot>(s.lastSlot??0)))){
         let id=crypto.randomUUID();
         while(id.startsWith('5c0de'))id=crypto.randomUUID();
         s.job={format:2,id,started:now,index:0,chain:'',pos:initial(),keyId:await archiveKeyId(env)};
+        if(a.v3){
+          const last=s.last?.folderId===folder?s.last:undefined;
+          const previous=last?.point && last.point.keyId===s.job.keyId?{...last.point,id:last.id}:undefined;
+          s.job.format=3;
+          s.job.incremental={scope:await digest(JSON.stringify([env.ANDROID_TENANT,folder,s.job.keyId])),
+            full:!!s.forceFull,refs:[],pages:[],stats:emptyStats(),previous};
+        }
+        delete s.forceFull;
         s.lastStep=now;s.lastSlot=slot;s.manual=false;
       }else if(!s.job && (s.sourcePending || s.includeSource!==false)){
         // The signed ready signal is independent of the data timer. A folder is
@@ -240,6 +302,11 @@ export async function driveAgent(c:Context){
     if(a.action==='ack'){
       const pending=job.pending;
       need(pending && pending.hash===a.hash,'BAD_RECEIPT');
+      need(job.keyId===await archiveKeyId(env),'KEY_CHANGED');
+      if(pending.delta && job.incremental){
+        applyDelta(job.incremental,pending.delta);
+        record.rows=pending.delta.rows;
+      }
       job.pos=pending.pos;
       job.chain=await digest(job.chain+':'+pending.hash);
       job.index++;
@@ -250,8 +317,21 @@ export async function driveAgent(c:Context){
           s.lastSource={...job.source,id:job.id,completed:now,folderId:folder,keyId:job.keyId};
           delete s.sourceError;delete s.sourceFailedAt;delete s.failedRevision;
         }else{
-          s.last={id:job.id,started:job.started,completed:now,bytes:job.pos.bytes,count:job.pos.count,
-            records:job.pos.records,folderId:folder};
+          const inc=job.incremental;
+          if(inc && pending.delta?.reuseId){
+            need(s.last && s.last.id===pending.delta.reuseId && s.last.point?.manifest===pending.hash,'PLAN_CONFLICT');
+            s.last={...s.last,unchanged:true,checkedAt:now,stats:inc.stats};
+          }else{
+            s.last={id:job.id,started:job.started,completed:now,bytes:job.pos.bytes,count:job.pos.count,
+              records:job.pos.records,folderId:folder};
+            if(inc){
+              need(pending.delta?.root,'INCOMPLETE');
+              s.last.point={keyId:job.keyId,manifest:pending.hash,root:pending.delta.root};
+              s.last.stats=inc.stats;s.last.checkedAt=now;s.last.full=inc.full;
+            }
+          }
+          // Do not start back-to-back catch-up jobs when one spans several slots.
+          s.lastSlot=dueSlot(s,now);
           delete s.failedAt;delete s.error;
         }
         delete s.job;delete s.lastStep;
@@ -264,16 +344,17 @@ export async function driveAgent(c:Context){
       // validates the same predecessor, so two concurrent ACKs cannot skip data.
     }
     need(!job.pending,'AWAITING_RECEIPT');
-    let part;
+    let part:{pos:Run['pos'];hash?:string;final?:boolean;data?:string;delta?:Delta};
     try{
-      part=await preparePart(env,job);
+      part=job.incremental?await prepareIncrement(env,job):await preparePart(env,job);
+      if(!part.hash)need(JSON.stringify(part.pos)!==JSON.stringify(job.pos),'NO_PROGRESS');
     }catch(err){
       markFailed(s,err instanceof BackupFailure?err.message:'SOURCE_READ');
       await commit(record);
       return c.json({code:job.source?s.sourceError:s.error},422);
     }
-    if(part.hash)job.pending={hash:part.hash,pos:part.pos,final:!!part.final};
-    else job.pos=part.pos;
+    if(part.hash)job.pending={hash:part.hash,pos:part.pos,final:!!part.final,delta:part.delta};
+    else {job.pos=part.pos;if(job.incremental)job.index++;}
     await commit(record);
     return c.json({job:jobInfo(job),data:part.data});
   }catch(e){
