@@ -992,6 +992,21 @@ driveSaved,Đã lưu lịch Google Drive.,Google Drive schedule saved.,បាន
 driveQueued,Đang chờ Apps Script nhận yêu cầu ở lần kiểm tra tiếp theo.,Waiting for Apps Script to collect the request on its next check.,រង់ចាំ Apps Script ទទួលសំណើនៅពេលពិនិត្យបន្ទាប់។
 driveCopy,Lần sao lưu dữ liệu gần nhất,Last data backup,ការបម្រុងទុកទិន្នន័យចុងក្រោយ
 driveUnverified,Đã chép lên Drive. Chưa có biên bản phục hồi cho bản này.,Copied to Drive. Recovery has not been confirmed for this copy.,បានចម្លងទៅ Drive។ មិនទាន់បញ្ជាក់ការស្ដារទេ។
+driveChecking,Đang kiểm tra kết nối…,Checking connection…,កំពុងពិនិត្យការតភ្ជាប់…
+driveConnected,Đã kết nối,Connected,បានតភ្ជាប់
+driveLastSignal,Tín hiệu gần nhất,Last signal,សញ្ញាចុងក្រោយ
+driveUnconfigured,Chưa cấu hình kết nối,Connection setup required,មិនទាន់កំណត់ការតភ្ជាប់
+driveMissingFolder,Chưa kết nối thư mục,No folder connected,មិនទាន់ភ្ជាប់ថត
+driveFolderHelp,"Dán liên kết thư mục Drive riêng tư, bấm Lưu lịch và kiểm tra quyền của tài khoản chạy Apps Script.","Paste a private Drive folder link, save the schedule and check access for the account running Apps Script.",បញ្ចូលតំណថត Drive ឯកជន រក្សាទុកកាលវិភាគ ហើយពិនិត្យសិទ្ធិរបស់គណនីដែលដំណើរការ Apps Script។
+driveFirstHelp,"Chưa xác nhận được kết nối. Apps Script kiểm tra mỗi 5 phút. Nếu vẫn chưa có tín hiệu, kiểm tra trigger sgiiDriveTick và quyền truy cập thư mục.","Connection unconfirmed. Apps Script checks every 5 minutes. If no signal arrives, check the sgiiDriveTick trigger and folder access.",មិនទាន់បញ្ជាក់ការតភ្ជាប់។ Apps Script ពិនិត្យរៀងរាល់ ៥ នាទី។ បើគ្មានសញ្ញា សូមពិនិត្យ trigger sgiiDriveTick និងសិទ្ធិចូលថត។
+driveLate,Tín hiệu chậm,Signal delayed,សញ្ញាយឺត
+driveLateHelp,Đã 10 phút chưa có tín hiệu mới. Kiểm tra các lượt chạy gần nhất của Apps Script.,No new signal for 10 minutes. Check recent Apps Script executions.,មិនមានសញ្ញាថ្មីរយៈពេល ១០ នាទី។ សូមពិនិត្យការដំណើរការចុងក្រោយរបស់ Apps Script។
+driveLost,Mất kết nối,Connection lost,ដាច់ការតភ្ជាប់
+driveAccessDenied,Không truy cập được thư mục,Folder inaccessible,មិនអាចចូលថតបាន
+driveAccessHelp,Kiểm tra liên kết và quyền truy cập thư mục của tài khoản chạy Apps Script. Thư mục phải ở chế độ riêng tư và còn trong Drive.,Check the link and the Apps Script account’s access. The folder must be private and outside the trash.,ពិនិត្យតំណ និងសិទ្ធិគណនី Apps Script។ ថតត្រូវតែជាឯកជន ហើយមិននៅក្នុងធុងសំរាម។
+driveWriteIssue,Không xác nhận được bản ghi trên Drive,Unable to verify the uploaded copy,មិនអាចផ្ទៀងផ្ទាត់ឯកសារដែលបានបញ្ចូល
+driveUnknown,Không kiểm tra được kết nối,Connection status unavailable,មិនអាចពិនិត្យការតភ្ជាប់
+driveRetryHint,Kiểm tra mạng và bấm nút làm mới. Ứng dụng sẽ tự kiểm tra lại.,Check your network and refresh. The app will also retry automatically.,ពិនិត្យបណ្តាញ ហើយផ្ទុកឡើងវិញ។ កម្មវិធីនឹងពិនិត្យឡើងវិញដោយស្វ័យប្រវត្តិ។
 driveWaiting,Chưa nhận tín hiệu,Awaiting first check,មិនទាន់ទទួលសញ្ញា
 driveRunning,"Đang sao lưu, đã ghi {count} phần.","Backup in progress, {count} parts saved.",កំពុងបម្រុងទុក បានរក្សាទុក {count} ផ្នែក។
 driveStale,Đã quá 20 phút chưa nhận tín hiệu. Kiểm tra lịch và quyền Apps Script.,No signal for over 20 minutes. Check Apps Script triggers and permissions.,គ្មានសញ្ញាលើស ២០ នាទី។ ពិនិត្យកាលវិភាគ និងសិទ្ធិ Apps Script។

@@ -35,6 +35,15 @@ try {
     await page.locator('button[type=submit]').click();
     const buttons=page.locator('.kt-settings-tab');
     await buttons.first().waitFor();
+    if(!before){
+      assert.equal(await page.locator('.drive-shortcut').count(),role==='admin'?1:0);
+      if(role==='admin'){
+        await page.locator('.drive-shortcut[data-tone=warning]').waitFor();
+        await page.locator('.header-notifications > button').click();
+        await page.locator('a.drive-notification[href="/settings/alert_settings#drive-heading"]').waitFor();
+        await page.locator('.header-notifications > button').click();
+      }
+    }
     const allowed=tabs.slice(0,role==='admin'?10:7);
     assert.equal(await buttons.count(),allowed.length);
     for (const lang of ['vi','en','km']) {
@@ -103,14 +112,16 @@ try {
         await page.locator('.kt-account').click();
         await page.locator('.user-menu-language select').selectOption('vi');
         await page.keyboard.press('Escape');
-        await buttons.nth(5).click();
+        await page.locator('button.drive-shortcut').click();
         const panel=page.locator('.drive-schedule');
+        await panel.locator('.drive-detail[role=alert]').waitFor();
+        assert.match(await panel.locator('.drive-detail').innerText(),/Chưa cấu hình kết nối/);
         const link=panel.locator('input[type=url]');
         const save=panel.locator('.kt-btn--primary');
         const frequency=panel.locator('select').first();
         await link.fill('https://example.org/drive/folders/invalid');
         await save.click();
-        await panel.locator('[role=alert]').waitFor();
+        await panel.locator('aside[role=alert]').waitFor();
         const folder='https://drive.google.com/drive/folders/SyntheticExampleFolderOnly';
         await link.fill(folder+'?usp=sharing');
         await frequency.selectOption('hourly');
@@ -146,6 +157,36 @@ try {
           assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
           await panel.screenshot({path:join(out,'drive-'+width+'.png')});
         }
+        const endpoint='**/api/admin/drive-backup';
+        let warning;
+        await page.route(endpoint,r=>{
+          assert.equal(r.request().method(),'GET');
+          if(warning==='FETCH_FAILED')return r.fulfill({status:503,json:{code:'UNAVAILABLE'}});
+          return r.fulfill({json:{configured:true,enabled:false,frequency:'weekly',weekday:5,time:'02:35',
+            folderUrl:folder,revision:'synthetic',manual:false,includeSource:false,warning,
+            heartbeat:warning==='WAITING_FOR_SIGNAL'?undefined:Date.now()}});
+        });
+        for(const [code,label,tone] of [
+          ['WAITING_FOR_SIGNAL','Chưa nhận tín hiệu','warning'],
+          ['NO_FOLDER','Chưa kết nối thư mục','warning'],
+          ['DRIVE_ACCESS','Không truy cập được thư mục','warning'],
+          ['SIGNAL_DELAYED','Tín hiệu chậm','delayed'],
+          ['NO_SIGNAL','Mất kết nối','warning'],
+          [undefined,'Đã kết nối','ok'],
+          ['FETCH_FAILED','Không kiểm tra được kết nối','warning'],
+          [undefined,'Đã kết nối','ok']
+        ]){
+          warning=code;
+          await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+          const detail=panel.locator('.drive-detail[data-tone='+tone+']').filter({hasText:label});
+          await detail.waitFor();
+          assert.equal(await detail.getAttribute('role'),code?'alert':'status');
+          assert((await page.locator('.drive-shortcut').innerText()).includes(label));
+          assert(await detail.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+          if(!code)assert((await detail.innerText()).includes('UTC+7'));
+          if(code==='NO_SIGNAL' || !code)await panel.screenshot({path:join(out,'signal-'+tone+'.png')});
+        }
+        await page.unroute(endpoint);
         await buttons.first().click();
       }
       if(role==='admin' && process.env.SYNTHETIC_BACKUP_STATUS){

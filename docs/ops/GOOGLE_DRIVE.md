@@ -83,13 +83,18 @@ Chỉ sau khi đối chiếu độc lập, đăng nhập đúng vai trò, mở h
 | `DRIVE_ACCESS`, `DRIVE_WRITE` | Kiểm tra link thư mục, quyền ghi, dung lượng, chủ trigger, quyền chia sẻ và nhật ký thực thi của Google. |
 | `AGENT_HTTP_422`, `SOURCE_CHANGED` hoặc `FILE_MISSING` | Đọc mã lỗi trong ứng dụng, đối soát kho hiện hành, chọn giờ ít thay đổi và tạo lượt mới sau khi xử lý. |
 | `DRIVE_READBACK`, `AGENT_INTERRUPTED` | Giữ nguyên bản tốt trước, cô lập bản dở, thử lại với mã mới. |
-| Quá 20 phút chưa có tín hiệu | Kiểm tra Triggers, Executions, hạn mức và ứng dụng. Xem chuông thông báo quản trị và nhật ký Google. |
+| Chưa cấu hình kết nối hoặc chưa kết nối thư mục | Kiểm tra bộ khóa của đúng đơn vị và đường dẫn thư mục Drive đã lưu. Cảnh báo xuất hiện ngay cả khi tắt lịch dữ liệu. |
+| Chưa nhận tín hiệu | Chưa có lần kiểm tra thư mục thành công. Chờ lượt 5 phút tiếp theo và kiểm tra quyền Drive, trigger `sgiiDriveTick` cùng mục Executions nếu vẫn chưa có tín hiệu. |
+| Tín hiệu chậm hoặc mất kết nối | Từ 10 phút hệ thống cảnh báo chậm, từ 20 phút báo mất kết nối. Kiểm tra Triggers, Executions và hạn mức. Khi Google xác nhận lại thư mục, cảnh báo tín hiệu tự hết. |
+| Không kiểm tra được kết nối | Trình duyệt không đọc được trạng thái từ ứng dụng. Kiểm tra mạng hoặc đăng nhập lại khi được yêu cầu. Làm mới trạng thái trước khi thay đổi thiết lập. |
 
 Ứng dụng chia dữ liệu thành nhiều phần. Script tự nhường sau khoảng 4 phút và tiếp tục ở lượt kế tiếp. Giới hạn Google hiện có [6 phút mỗi lần chạy, tổng thời lượng trigger và hạn mức URL Fetch tùy tài khoản](https://developers.google.com/apps-script/guides/services/quotas). Giới hạn bảo vệ của phiên bản này gồm 256 MiB tổng SQL và tệp mỗi bản, 5 MiB mỗi tệp ứng dụng, 8 MiB mỗi đoạn SQL và thời hạn 4 giờ mỗi job. Dữ liệu lớn, giới hạn của máy chủ hoặc thay đổi đồng thời có thể làm lượt thử không hoàn tất. Không có giao dịch nguyên tử xuyên DB và kho tệp. Không bỏ qua kiểm tra khi gặp lỗi.
 
 Đường sao lưu này dùng HTTPS qua API của ứng dụng. Apps Script không nhận tài khoản ứng dụng, quyền đọc trực tiếp database, khóa ký manifest hoặc khóa giải mã. Ứng dụng ghi lịch và tiến độ vào khóa riêng trong bảng `meta` hiện có. Không thay đổi schema, không xóa tệp Drive, không tự ghi đè dữ liệu nguồn. Các URL Drive của từng hồ sơ vẫn là liên kết ngoài. Tệp ngoài không tự được tải vào bản sao.
 
 ## 6. Mã nguồn theo phiên bản và cảnh báo
+
+Trên mọi thẻ **Quản trị**, quản trị viên có thể bấm ô **Google Drive** ở đầu trang để mở phần sao lưu. Mốc tín hiệu là giờ Việt Nam (UTC+7) của lượt Apps Script đã xác nhận truy cập đúng thư mục. Mốc này khác với giờ ghi bản sao và không đảm bảo quyền ghi còn hiệu lực. Khi đổi thư mục, ứng dụng chờ tín hiệu mới. Việc kiểm tra trạng thái không tạo bản sao, không đổi lịch dữ liệu và không phụ thuộc vào Google Drive cho máy tính. Chuông thông báo hiển thị một cảnh báo hiện hành cho quản trị viên tới khi xử lý xong.
 
 - Mỗi lần phát hành, Vite dùng Git đóng gói đúng commit đang build thành ZIP tối đa 16 MiB. Gói gồm mã ứng dụng, công cụ, giao diện, kiểm thử, tập tin build, Android, migration và tài liệu vận hành. Không lấy thư mục dữ liệu, lịch sử Git, tệp người dùng, khóa của dịch vụ hoặc thay đổi chưa commit. Kiểm tra nội dung commit trước khi phát hành. Bộ lọc tên tệp không phát hiện được bí mật viết trực tiếp trong mã.
 - Build bằng checkout Git sạch. Mỗi bản build sử dụng khóa vận chuyển riêng. Không xuất bản `dist/drive-release.json` hoặc gói Worker. Các tệp tĩnh chứa phần đã mã hóa. `GET /api/source-version` chỉ trả về tenant, Git SHA và SHA-256 của ZIP thuộc kho công khai. Máy chủ mã hóa từng phần lại bằng khóa của đơn vị và ký manifest riêng như với dữ liệu.

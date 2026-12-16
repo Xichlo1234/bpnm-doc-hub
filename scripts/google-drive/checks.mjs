@@ -48,6 +48,7 @@ const login=async username=>(await (await app.request('/api/auth/login',body({us
 const admin=await login('admin'),user=await login('user');
 assert(admin && user);
 const route='/api/admin/drive-backup';
+const feed=async (token,bindings=env)=>(await app.request('/api/notifications',{headers:{Authorization:'Bearer '+token}},bindings)).json();
 const get=async()=>(await app.request(route,{headers:{Authorization:'Bearer '+admin}},env)).json();
 async function update(data,status=200){
   const r=await app.request(route,body(data,admin),env);
@@ -103,6 +104,16 @@ test('hourly, daily and weekly use Vietnam time, including the prior UTC date',(
   for(const bad of ['http://drive.google.com/drive/folders/1234567891',url.replace('google.com','google.com.example.net'),
     'https://drive.google.com/file/d/MockFolderOnly_123/view','https://other.org/'])assert.throws(()=>driveFolderId(bad));
 });
+test('admins see missing configuration and missing folders without a trigger or an enabled data schedule',async()=>{
+  const noKeys={...env,DRIVE_AGENT_SECRET:undefined};
+  const settings=await app.request(route,{headers:{Authorization:'Bearer '+admin}},noKeys);
+  assert.equal((await settings.json()).warning,'NOT_CONFIGURED');
+  assert.equal((await feed(admin,noKeys)).driveAlert,'NOT_CONFIGURED');
+  assert.equal((await get()).warning,'NO_FOLDER');
+  assert.equal((await feed(admin)).driveAlert,'NO_FOLDER');
+  assert.equal((await feed(user)).driveAlert,undefined);
+  assert.equal((await feed(user,noKeys)).driveAlert,undefined);
+});
 test('admin-only controls and separate signed agent, disabled by default, stale plan refused',async()=>{
   assert.equal((await app.request(route,{headers:{Authorization:'Bearer '+user}},env)).status,403);
   assert.equal((await app.request(route,body({action:'save',plan:begin},user),env)).status,403);
@@ -111,13 +122,19 @@ test('admin-only controls and separate signed agent, disabled by default, stale 
   assert.equal((await agent({action:'poll',time:0})).status,403);
   assert.equal((await get()).enabled,false);
   original=oracle(cfg.input);
-  const saved=await update({action:'save',plan:begin});
+  const saved=await update({action:'save',plan:{...begin,includeSource:false}});
   assert(saved.enabled && !JSON.stringify(saved).includes(archive));
+  assert.equal(saved.warning,'WAITING_FOR_SIGNAL');
+  assert.equal((await feed(admin)).driveAlert,saved.warning);
+  await agent({action:'poll'});
+  assert.equal((await get()).warning,'WAITING_FOR_SIGNAL');
   await update({action:'save',plan:begin},409);
   await runGoogle();
   assert.equal(readdirSync(dest).length,0);
   const next=await get();
   assert(next.heartbeat);
+  assert.equal(next.warning,undefined);
+  assert.equal((await feed(admin)).driveAlert,undefined);
   await update({action:'queue',revision:next.revision});
   await update({action:'queue',revision:next.revision},409);
 });
@@ -163,7 +180,6 @@ test('public folder, bad readback and stale receipt fail closed, previous copy r
   const before=await get();
   await assert.rejects(runGoogle({public:true}),/DRIVE_ACCESS/);
   assert.equal((await get()).error,'DRIVE_ACCESS');
-  const feed=async token=>(await app.request('/api/notifications',{headers:{Authorization:'Bearer '+token}},env)).json();
   assert.equal((await feed(admin)).driveAlert,'DRIVE_ACCESS');
   assert.equal((await feed(user)).driveAlert,undefined);
   await update({action:'queue',revision:before.revision});
@@ -250,7 +266,7 @@ function deploy(revision=commit){
 
 test('source alone uses the existing trigger once per release and never touches the data schedule',async()=>{
   const v=await get();
-  const plan={...begin,frequency:'weekly',weekday:5,time:'22:37',enabled:false,revision:v.revision};
+  const plan={...begin,frequency:'weekly',weekday:5,time:'22:37',enabled:false,includeSource:true,revision:v.revision};
   const saved=await update({action:'save',plan});
   const d=deploy();
   const metadata=await app.request('/api/source-version',{},env);
@@ -334,14 +350,43 @@ test('asset corruption, failed Drive writes and pending changes cannot replace t
   await update({action:'save',cancel:j.id,plan:{...begin,enabled:false,revision}});
 });
 
+test('folder change immediately drops old success, alerts recover on ready, no effect on the data plan',async()=>{
+  const before=await get();
+  const saved=await update({action:'save',plan:{...begin,folderUrl:url+'New',revision:before.revision,enabled:false,includeSource:false}});
+  assert.equal(saved.heartbeat,undefined);
+  assert.equal(saved.warning,'WAITING_FOR_SIGNAL');
+  assert.equal((await feed(admin)).driveAlert,saved.warning);
+  assert.equal((await agent({action:'ready',revision:before.revision})).status,409);
+  assert.equal((await agent({action:'ready',revision:saved.revision})).status,200);
+  assert.equal((await feed(admin)).driveAlert,undefined);
+  const fresh=await get();
+  assert(fresh.heartbeat && !fresh.enabled && !fresh.running);
+  assert.equal(fresh.last.id,before.last.id);
+  const k='drive_backup_agent:'+tenant;
+  const plan=JSON.parse((await env.DB.prepare('SELECT value FROM meta WHERE key=?').bind(k).first()).value);
+  for(const [age,code] of [[11,'SIGNAL_DELAYED'],[21,'NO_SIGNAL']]){
+    plan.heartbeat=Date.now()-age*60000;
+    await env.DB.prepare('UPDATE meta SET value=? WHERE key=?').bind(JSON.stringify(plan),k).run();
+    assert.equal((await get()).warning,code);
+    assert.equal((await feed(admin)).driveAlert,code);
+    assert.equal((await feed(user)).driveAlert,undefined);
+  }
+  await agent({action:'ready',revision:saved.revision});
+  assert.equal((await get()).warning,undefined);
+  assert.equal((await feed(admin)).driveAlert,undefined);
+});
 test('warnings distinguish a missing heartbeat, stalled progress, a new plan and restored access',()=>{
   const now=Date.now(),old=now-21*60*1000;
   const state={folderUrl:url,changed:old};
-  assert.equal(driveWarning(state,now),'NO_SIGNAL');
-  assert.equal(driveWarning({...state,folderUrl:''},now),undefined);
+  assert.equal(driveWarning(state,now),'WAITING_FOR_SIGNAL');
+  assert.equal(driveWarning({...state,folderUrl:''},now),'NO_FOLDER');
+  assert.equal(driveWarning({...state,heartbeat:now-10*60000+1},now),undefined);
+  assert.equal(driveWarning({...state,heartbeat:now-10*60000},now),'SIGNAL_DELAYED');
+  assert.equal(driveWarning({...state,heartbeat:now-20*60000},now),'NO_SIGNAL');
+  assert.equal(driveWarning({...state,sourceError:'DRIVE_WRITE'},now),'DRIVE_WRITE');
   assert.equal(driveWarning({...state,heartbeat:now,job:{started:old}},now),'NO_PROGRESS');
   assert.equal(driveWarning({...state,heartbeat:now},now),undefined);
-  assert.equal(driveWarning({...state,changed:now},now),undefined);
+  assert.equal(driveWarning({...state,changed:now},now),'WAITING_FOR_SIGNAL');
 });
 
 test('Windows saves approved Git inputs once, refuses unexpected content and preserves existing archives',()=>{
