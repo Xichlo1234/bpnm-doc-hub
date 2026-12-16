@@ -505,6 +505,11 @@
 .drive-verify, .drive-schedule .backup-meta { overflow-wrap: anywhere; min-width: 0; }
 .drive-schedule .drive-drill { color: var(--success-text); font-weight: 600; }
 .drive-verify { margin-top: 12px; }
+.drive-auto { display: grid; gap: 6px; margin-top: 14px; padding: 12px 14px; background: var(--bg-hover); border-inline-start: 3px solid var(--accent-primary); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.drive-auto > strong { display: flex; gap: 8px; align-items: center; }
+.drive-auto > strong svg { flex: none; color: var(--accent-primary); }
+.drive-auto small { color: var(--text-secondary); line-height: 1.5; }
+.drive-auto-issue { font-weight: 600; }
 .drive-schedule .drive-source { margin-block: 8px 16px; padding: 8px 14px 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
 .drive-source small { display: block; }
 .drive-enable input { flex: none; }

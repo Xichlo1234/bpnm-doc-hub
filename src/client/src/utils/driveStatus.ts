@@ -2,6 +2,8 @@ import type { Translations } from '../i18n/index.ts';
 
 export function driveStatus(t:Translations, code?:string) {
   switch(code){
+    case 'VERIFY_FAILED': return {label:t.driveAutoIssue,hint:t.driveAutoAdvice};
+    case 'VERIFY_DELAYED': return {label:t.driveAutoDelayed,hint:t.driveAutoAdvice};
     case 'NOT_CONFIGURED': return {label:t.driveUnconfigured, hint:t.driveSetup};
     case 'NO_FOLDER': return {label:t.driveMissingFolder, hint:t.driveFolderHelp};
     case 'WAITING_FOR_SIGNAL': return {label:t.driveWaiting, hint:t.driveFirstHelp};

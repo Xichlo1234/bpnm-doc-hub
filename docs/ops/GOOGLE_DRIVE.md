@@ -86,6 +86,27 @@ Lần dựng v3 thành công tạo thêm `drive-proof.json` có chữ ký, ràng
 
 Chỉ sau khi đối chiếu độc lập, đăng nhập đúng vai trò, mở hồ sơ, tải tệp cũ và mới, thử từ chối quyền, ghi thử và khởi động lại mới ghi nhận vòng 4. Dùng quy trình sáu vòng trong `docs/ops/BACKUP_RESTORE.md`. Biên bản ngoại tuyến không tự phê duyệt chuyển môi trường. Mốc lưu chỉ bao phủ dữ liệu có tại kỳ đó. Không tự khôi phục thay thế hệ thống thật.
 
+### 4.1. Kiểm chứng tự động sau từng lượt sao lưu dữ liệu
+
+Chỉ cài trên máy Windows do đơn vị kiểm soát. Người dùng Windows chạy tác vụ cần quyền đọc hai khóa phục hồi và thư mục Google Drive đã đồng bộ. Khóa nằm tại chỗ. Ứng dụng nhận biên bản có chữ ký và mã lỗi giới hạn. Không nhập khóa vào giao diện. Dùng tài khoản và đường dẫn riêng cho từng đơn vị. Nếu chưa ghép nối, quy trình thủ công ở trên vẫn hoạt động.
+
+1. Sau khi ứng dụng mới hoạt động, xác nhận có một mốc dữ liệu v3 đã hoàn tất, kiểm tra Drive trên máy có cùng mốc và kho khối. Không cần thay Code.gs, lịch Google hoặc thêm secret vào Cloudflare. Không dùng lại máy SGII cho đơn vị khác.
+2. Từ bản mã nguồn đã kiểm tra, dùng Windows PowerShell 5.1, Node.js 24.14 trở lên có hỗ trợ SQLite. Chuẩn bị đường dẫn tuyệt đối. Chọn thư mục mới ở gốc đĩa NTFS cục bộ, ngoài mọi thư mục đồng bộ. Ví dụ với SGII, đặt `$ThuMucKhoa` là thư mục chứa hai tệp hex ở mục 4.
+
+```powershell
+.\scripts\google-drive\Install-Verification.ps1 -Tenant document-manage -Drive 'G:\My Drive\BACKUP SGII DOC HUB' -Keys $ThuMucKhoa -Work 'D:\KiemChungDocHub-SGII'
+Get-ScheduledTaskInfo -TaskName 'DocHub-Verify-document-manage'
+```
+
+3. Trình cài đối chiếu SHA-256 của mốc hiện có trước khi ghép nối. Mã kiểm chứng được chép riêng vào `%LOCALAPPDATA%\DocHub-Verify-document-manage`, không phụ thuộc nhánh Git đang mở. Tác vụ chạy với quyền người dùng đăng nhập, khi đăng nhập và mỗi 5 phút, bỏ qua lần kích hoạt trùng. Máy tắt vẫn sao lưu trên Google, các lượt chờ được kiểm chứng bù khi máy đăng nhập, có mạng và Drive sẵn sàng. Khi nhàn rỗi mỗi lần chỉ thực hiện một yêu cầu có chữ ký, không ghi D1 và không đọc nội dung Drive. Không gửi dữ liệu hồ sơ, mật khẩu hay khóa.
+4. Mỗi lần Google xác nhận thành công một lượt dữ liệu v3 sau khi ghép nối, ứng dụng tạo một mục chờ riêng trong bảng `meta`, kể cả khi nội dung không đổi. Không kiểm chứng các lượt chép mã nguồn, bản dở hoặc lượt chỉ kiểm tra kết nối. Chỉ mục và biên bản được loại khỏi dữ liệu xuất để tránh tự sinh thay đổi. Tác vụ xử lý theo thứ tự, tối đa ba lượt mỗi lần, không tải lên bản sao mới. Mỗi lượt cần đọc lại các khối được tham chiếu, giải mã và dựng SQLite cùng tệp thật. Nên dự trù trên hai lần kích thước bản sao và 128 MiB cho vùng tạm.
+5. Tác vụ dùng thư mục tạm riêng, đối chiếu dữ liệu đã dựng, kiểm tra toàn vẹn, khóa ngoại, tham chiếu, SHA-256 và cấu trúc. Chỉ gửi biên bản sau khi dọn bản thử. Bản tự động giữ `receipts\<mã lượt>\drive-proof.json` trong thư mục đã chọn. Không tự xóa bản thử thủ công, tệp Drive hoặc biên bản cũ. Khi bị tắt đột ngột, lần sau chỉ dọn vùng tạm mang chữ ký đúng của tác vụ đã dừng. Không đồng bộ vùng tạm, không đặt dữ liệu khác vào đó.
+6. Mở **Quản trị → Google Drive → Tự động kiểm chứng phục hồi** để xem lượt chờ, thời điểm và cảnh báo. Sau khi sao lưu không đổi, giờ ghi mốc ban đầu vẫn giữ nguyên. Giờ kiểm tra và giờ biên bản thay đổi riêng. Kết quả chỉ xác nhận khả năng dựng dữ liệu tại mốc tương ứng. Cần kiểm tra đăng nhập, phân quyền, ghi và khởi động lại trong môi trường cách ly trước khi chuyển hệ thống thật.
+
+Khi không dựng được, tác vụ báo mã lỗi và thử lại sau tối thiểu 5, 15 rồi 60 phút. Sau bốn lần lỗi, ứng dụng ghi nhận thất bại và tiếp tục lượt khác. Khi không liên lạc được với máy chủ, yêu cầu vẫn chờ, biên bản đã ký được gửi lại ở lần kiểm tra kế tiếp. Cảnh báo xuất hiện nếu chờ quá 24 giờ. Kiểm tra Drive, đường dẫn, quyền và dung lượng. Với `LOCAL_CLEANUP`, kiểm tra vùng tạm còn lại trên máy trước khi tiếp tục. Không xóa dữ liệu gốc. Có thể nhập biên bản thủ công cho mốc hiện hành sau khi khắc phục.
+
+Khi cần tạm ngưng, dùng `Disable-ScheduledTask -TaskName 'DocHub-Verify-document-manage'` rồi kiểm tra lần đang chạy. Khi muốn khôi phục tác vụ đã ghép nối, dùng `Enable-ScheduledTask` và `Start-ScheduledTask` với cùng tên. Đổi thư mục Drive trong ứng dụng sẽ tách ghép nối cũ. Sau khi kiểm tra đúng đơn vị, mốc và đường dẫn mới trong `verifier.json`, chạy lại `node "$env:LOCALAPPDATA\DocHub-Verify-document-manage\scripts\google-drive\auto-verify.mjs" --activate`. Khi thay đổi schema cần cập nhật bản công cụ cục bộ theo phiên bản đã duyệt. Không tự tải hoặc chạy mã mới từ thư mục đồng bộ.
+
 ## 5. Sự cố và giới hạn
 
 | Dấu hiệu | Xử lý |

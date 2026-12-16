@@ -114,6 +114,9 @@ export function DriveSchedule({monitor}:{monitor:Monitor}){
   const sourceCurrent=!!source && source.revision===saved?.sourceVersion;
   const last=saved?.last && saved.folderUrl.endsWith('/'+saved.last.folderId)?saved.last:undefined;
   const stats=saved?.running?.stats??last?.stats;
+  const checks=saved?.verification;
+  const checked=last?.drill && (!checks || (!checks.pending && !checks.issue) ||
+    last.drill.verifiedAt>=(last.checkedAt??last.completed))?last.drill:undefined;
   const picker=useRef<HTMLInputElement>(null);
   async function importProof(file?:File){
     if(!file || busy || !last?.manifest || !saved)return;
@@ -235,11 +238,22 @@ export function DriveSchedule({monitor}:{monitor:Monitor}){
       {last && <div className="backup-meta">
         <code>{last.id}</code>
         <span>{tf('backupMetrics',{records:last.records,files:last.count,size:formatFileSize(last.bytes)})}</span>
-        {last.drill?<span className="drive-drill">{t.driveProofAccepted} · {date(last.drill.verifiedAt)} · {tf('driveProofWarnings',{count:last.drill.warnings})}</span>:
+        {checked?<span className="drive-drill">{checked.automatic?t.driveAutoVerified:t.driveProofAccepted} · {date(checked.verifiedAt)} · {tf('driveProofWarnings',{count:checked.warnings})}</span>:
+          checks?.pending?null:
           <span>{t.driveUnverified}</span>}
+      </div>}
+      {saved.incremental && checks && <div className="drive-auto" aria-live="polite">
+        <strong><ShieldCheck size={17} aria-hidden="true"/>{t.driveAutoTitle}</strong>
+        <span>{checks.pending?tf('driveAutoPending',{count:checks.pending}):checks.issue?t.driveAutoIssue:t.driveAutoReady}</span>
+        {checks.last && <small>{t.driveAutoLast} · {date(checks.last.at)} · {tf('driveProofWarnings',{count:checks.last.warnings})}</small>}
+        {checks.issue && <span className="drive-auto-issue">{checks.issue}
+          {checks.retryAt && <> · {t.driveAutoRetry} {date(checks.retryAt)}</>}</span>}
+        {checks.failed>0 && <small>{tf('driveAutoFailedCount',{count:checks.failed})} · {checks.lastError?.code} · {date(checks.lastError?.at)}</small>}
+        <small>{t.driveAutoHelp}</small>
       </div>}
       {saved.incremental && <details className="drive-verify">
         <summary>{t.driveProofTitle}</summary>
+        {!checks && <p>{t.driveAutoNotInstalled}</p>}
         <p>{t.driveProofHint}</p>
         {last?.manifest && <p>SHA-256 · <code>{last.manifest}</code></p>}
         <div className="backup-meta">

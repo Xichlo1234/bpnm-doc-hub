@@ -984,6 +984,18 @@ drivePointCreated,Đã ghi mốc phục hồi,Recovery point saved,បានរ�
 driveBaseline,Lần sao lưu gia tăng đầu tiên cần tạo một bản đầy đủ.,The first incremental run needs a full baseline.,ត្រូវការច្បាប់ចម្លងពេញលេញសម្រាប់ការបម្រុងទុកដំបូង។
 driveFull,Tạo lại bản đầy đủ,Create fresh full backup,បង្កើតច្បាប់ចម្លងពេញលេញថ្មី
 driveFullConfirm,"Gửi lại toàn bộ dữ liệu vào các tệp mới trên Drive, giữ nguyên bản cũ và lịch hiện tại. Tiếp tục?",Send all data to new files on Drive while preserving previous copies and the schedule?,ផ្ញើទិន្នន័យទាំងអស់ទៅឯកសារថ្មីលើ Drive ដោយរក្សាច្បាប់ចម្លងចាស់ និងកាលវិភាគ?
+driveAutoTitle,Tự động kiểm chứng phục hồi,Automatic restore checks,ការផ្ទៀងផ្ទាត់ការស្ដារដោយស្វ័យប្រវត្តិ
+driveAutoHelp,Windows dựng thử sau mỗi lượt sao lưu dữ liệu và chỉ giữ biên bản đã ký. Máy tắt sẽ kiểm tra bù khi bạn đăng nhập và Drive sẵn sàng.,Windows tests each data backup and keeps only the signed report. Missed checks resume after sign-in when Drive is available.,Windows សាកល្បងស្ដាររាល់ការបម្រុងទុកទិន្នន័យ ហើយរក្សាទុកតែរបាយការណ៍ដែលបានចុះហត្ថលេខា។ ការផ្ទៀងផ្ទាត់ដែលនៅសល់នឹងបន្តពេលចូលប្រើ និង Drive រួចរាល់។
+driveAutoReady,Đã bật · Chờ lượt sao lưu tiếp theo,Enabled · Waiting for the next backup,បានបើក · រង់ចាំការបម្រុងទុកបន្ទាប់
+driveAutoPending,Đang chờ kiểm chứng · {count} lượt,Pending restore checks · {count},កំពុងរង់ចាំផ្ទៀងផ្ទាត់ · {count} លើក
+driveAutoVerified,Đã kiểm chứng tự động,Automatic restore verified,បានផ្ទៀងផ្ទាត់ការស្ដារដោយស្វ័យប្រវត្តិ
+driveAutoLast,Biên bản gần nhất,Latest signed report,របាយការណ៍ចុងក្រោយ
+driveAutoRetry,Thử lại từ,Next retry from,ព្យាយាមម្ដងទៀតចាប់ពី
+driveAutoIssue,Chưa kiểm chứng được bản sao,Restore check failed,មិនអាចផ្ទៀងផ្ទាត់ច្បាប់ចម្លងបាន
+driveAutoDelayed,Chờ kiểm chứng quá 24 giờ,Restore check overdue by 24 hours,រង់ចាំការផ្ទៀងផ្ទាត់លើស ២៤ ម៉ោង
+driveAutoAdvice,"Kiểm tra máy Windows, Google Drive cho máy tính, dung lượng đĩa và tác vụ kiểm chứng. Giữ lại mọi bản sao.","Check Windows, Drive for desktop, free space and the scheduled verifier. Keep all backups.","ពិនិត្យ Windows, Google Drive សម្រាប់កុំព្យូទ័រ ទំហំថាស និងការងារផ្ទៀងផ្ទាត់។ រក្សាច្បាប់ចម្លងទាំងអស់។"
+driveAutoFailedCount,Số lượt hết lần thử · {count},Checks with retries exhausted · {count},ចំនួនការផ្ទៀងផ្ទាត់ដែលបានអស់ការព្យាយាម · {count}
+driveAutoNotInstalled,Chưa ghép nối máy kiểm chứng tự động. Bạn vẫn có thể nhập biên bản thủ công.,No automatic verifier paired. You can still import a report manually.,មិនទាន់ភ្ជាប់ម៉ាស៊ីនផ្ទៀងផ្ទាត់ស្វ័យប្រវត្តិ។ អ្នកនៅតែអាចនាំចូលរបាយការណ៍ដោយដៃបាន។
 driveProofTitle,Kiểm chứng phục hồi và tạo bản đầy đủ,Verify recovery and create a full backup,ផ្ទៀងផ្ទាត់ការស្ដារ និងបង្កើតច្បាប់ចម្លងពេញលេញ
 driveProofHint,Phục hồi thử vào thư mục trống bằng công cụ drive:restore. Chỉ chọn tệp drive-proof.json do công cụ tạo cho mốc gần nhất. Không tải khóa lên.,Restore into an empty directory with drive:restore. Select only the generated drive-proof.json for the latest recovery point. Never upload keys.,សាកល្បងស្ដារទៅថតទទេដោយប្រើ drive:restore។ ជ្រើសតែ drive-proof.json សម្រាប់ចំណុចស្ដារចុងក្រោយ។ កុំបង្ហោះសោ។
 driveImportProof,Nhập biên bản phục hồi thử,Import restore proof,នាំចូលភស្តុតាងស្ដារ
