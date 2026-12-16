@@ -125,6 +125,30 @@ Chỉ quản trị viên được đọc `GET /api/admin/drive-backup/history?ki
 
 Không cần migration, khóa mới, thay đổi Code.gs, tác vụ Windows hay lịch. Giao diện không trả về khóa, dữ liệu tệp, địa chỉ thư mục hoặc chữ ký của biên bản trong API lịch sử.
 
+### 4.3. Mở công cụ phục hồi trên máy Windows của SGII
+
+Trong **Quản trị → Tham Số Cảnh Báo & Hệ Thống → Sao lưu tự động lên Google Drive**, ngay dưới trạng thái kết nối, chọn **Phục hồi từ ổ D** hoặc **Phục hồi từ Google Drive** rồi chọn **Mở trên Windows**. Nếu trình duyệt hỏi, cho phép mở công cụ SGII trên máy đã cài. Với Google Drive, dùng đúng tài khoản Drive cho máy tính và chờ đồng bộ các khối của bản sao.
+
+Kiểm tra nguồn và mốc dữ liệu hiện trên cửa sổ Windows. Hai nút dùng đúng mốc của hai tệp `1-Tu-o-D.cmd` và `2-Tu-Google-Drive.cmd` trên máy. Mốc có thể cũ hơn dòng đầu của lịch sử. Nhấn Enter để chỉ kiểm tra. Khi cần dựng bản riêng, gõ `1` và nhấn Enter. Mở thư mục mới mà công cụ báo sau khi đọc lại thành công. Bản này chứa dữ liệu nhạy cảm đã giải mã. Bảo vệ thư mục và chỉ dọn bản dựng vừa tạo sau khi hoàn tất kiểm tra.
+
+Trang quản trị chỉ phát yêu cầu mở công cụ. Trình duyệt không biết Windows đã hoàn tất hay chưa. Xem kết quả trong cửa sổ Windows và `verified.json`. Hai nút không thay đổi D1, R2, lịch, khóa, mã nguồn hay Thùng rác. Phục hồi lên hệ thống thật cần đối soát riêng theo `BACKUP_RESTORE.md`.
+
+**Cài đặt một lần cho tài khoản Windows của người vận hành**
+
+Máy cần Node.js 24.14 trở lên tại Program Files, bộ kiểm chứng SGII ở mục 4.1 và thư mục riêng trên ổ D có sẵn hai tệp lệnh, `Khoi-phuc-SGII.mjs` cùng `Bien-ban\SHA256.txt` tin cậy. Đối chiếu bộ công cụ tại máy trước khi cài. Không chép khóa vào mã nguồn. Chạy từ thư mục gốc mã nguồn bằng Windows PowerShell 5.1 với đúng tài khoản Windows.
+
+```powershell
+$folder = Read-Host 'Đường dẫn thư mục KhoiPhuc-SGII trên ổ D'
+.\scripts\google-drive\Install-LocalRecovery.ps1 -RecoveryFolder $folder -CheckOnly
+.\scripts\google-drive\Install-LocalRecovery.ps1 -RecoveryFolder $folder
+```
+
+Chạy dòng cài đặt cuối sau khi kiểm tra đạt. Trình cài từ chối ghi đè đăng ký hoặc thư mục đã có. Chỉ đăng ký `sgii-recovery` dưới `HKCU\Software\Classes` và cài trình mở vào `%LOCALAPPDATA%\DocHub-SGII-LocalRecovery`. Không chạy dịch vụ nền hay thay đổi tác vụ kiểm chứng. Khi thay bộ công cụ, quản trị viên kiểm tra lại mã SHA-256 và đăng ký đúng bản mới.
+
+API `POST /api/admin/drive-backup/local-recovery` chỉ nhận nguồn `disk` hoặc `drive` từ quản trị viên SGII cùng nguồn gốc. Liên kết có chữ ký dùng một lần trên máy, hiệu lực 90 giây. Trình mở chỉ truyền lựa chọn cố định `D` hoặc `Drive` đến bộ phục hồi nội bộ đã đối chiếu SHA-256. Không truyền đường dẫn, khóa, dữ liệu hay tùy chọn tự giải mã qua trình duyệt. Thư mục `opened` chỉ giữ dấu dùng một lần dưới dạng tệp rỗng. Không chuyển tiếp liên kết. Khi hết hạn, bấm **Thử lại**. Nếu không có cửa sổ, kiểm tra máy đang dùng, đồng hồ, quyền mở ứng dụng của trình duyệt và hai tệp trong thư mục `D:\KhoiPhuc-SGII-*`. Có thể chạy trực tiếp một trong hai tệp đó khi website không truy cập được.
+
+Để ngừng tích hợp trên máy, kiểm tra lệnh đăng ký đang trỏ chính xác tới trình mở đã cài. Gỡ riêng đăng ký `HKCU\Software\Classes\sgii-recovery` và giữ lại các bản sao, bộ khóa và bộ kiểm chứng. Không gỡ các đăng ký của phần mềm khác. Không cần thay Code.gs, thêm biến Cloudflare, migration hay cấu hình BPNM.
+
 ## 5. Sự cố và giới hạn
 
 | Dấu hiệu | Xử lý |

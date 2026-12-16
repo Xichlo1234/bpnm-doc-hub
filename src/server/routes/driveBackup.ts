@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { getDatabase, type SqlDatabase } from '../db/database.ts';
 import { getAuthUser } from './auth.ts';
-import { archiveKeyId, BackupFailure, controlKey, digest, initial, isReady, need, preparePart, secret,
+import { archiveKeyId, BackupFailure, controlKey, digest, initial, isReady, mac, need, preparePart, secret,
   type DriveEnv, type Run } from '../utils/driveParts.ts';
 
 import { sourceVersion, type SourceRun } from '../utils/driveRelease.ts';
@@ -140,6 +140,27 @@ const configRequest=z.discriminatedUnion('action',[
 // Mounted inside adminRouter, after requireAdmin. Never include secrets, cursors
 // or a link to an individual backup object in the browser response.
 export const driveAdmin=new Hono();
+// Only the SGII administrator may ask the paired PC to open one of its two
+// fixed tools. No filenames, executable paths or backup content cross the API.
+const recoveryRequest=z.object({source:z.enum(['disk','drive'])}).strict();
+driveAdmin.post('/local-recovery',async c=>{
+  c.header('Cache-Control','private, no-store');
+  const env=(c.env??{}) as DriveEnv;
+  const origin='https://document-manage.tungcv.vn';
+  if(env.ANDROID_TENANT!=='document-manage' || new URL(c.req.url).origin!==origin)
+    return c.json({code:'UNAVAILABLE'},404);
+  if(c.req.header('Origin')!==origin || c.req.header('Content-Type')?.split(';')[0].trim()!=='application/json')
+    return c.json({code:'INVALID_ORIGIN'},403);
+  const input=recoveryRequest.safeParse(await c.req.json().catch(()=>null));
+  if(!input.success)return c.json({code:'BAD_INPUT'},400);
+  if(!isReady(env))return c.json({code:'NOT_CONFIGURED'},503);
+  const {source}=input.data;
+  const expires=Date.now()+90_000;
+  const nonce=crypto.randomUUID();
+  const proof=await mac(env.DRIVE_MANIFEST_KEY,
+    ['sgii-local-open-v1',env.ANDROID_TENANT,source,expires,nonce].join('/'));
+  return c.json({source,expires,nonce,proof});
+});
 const historyQuery=z.object({kind:z.enum(historyKinds),before:z.string().regex(/^[1-9]\d{0,14}$/).optional()}).strict();
 driveAdmin.get('/history',async c=>{
   const query=historyQuery.safeParse(c.req.query());

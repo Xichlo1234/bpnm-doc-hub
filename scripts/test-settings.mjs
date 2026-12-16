@@ -158,7 +158,7 @@ try {
           await panel.screenshot({path:join(out,'drive-'+width+'.png')});
         }
         const endpoint='**/api/admin/drive-backup';
-        let warning,incremental=false,drill,verification;
+        let warning,incremental=false,drill,verification,tenant='bpnm';
         const receipt={id:'fake-id',folderId:folder.split('/').at(-1),count:1001,bytes:123450,records:6,completed:Date.now(),
           stats:{added:0,reused:1001,bytesSent:0,sqlSent:0,sqlReused:5},checkedAt:Date.now(),manifest:'a'.repeat(64),unchanged:true};
         await page.route(endpoint,r=>{
@@ -168,7 +168,7 @@ try {
           }
           if(warning==='FETCH_FAILED')return r.fulfill({status:503,json:{code:'UNAVAILABLE'}});
           return r.fulfill({json:{configured:true,enabled:false,frequency:'weekly',weekday:5,time:'02:35',
-            incremental,verification,tenant:'bpnm',last:incremental?{...receipt,drill}:undefined,
+            incremental,verification,tenant,last:incremental?{...receipt,drill}:undefined,
             folderUrl:folder,revision:'synthetic',manual:false,includeSource:false,warning,
             heartbeat:warning==='WAITING_FOR_SIGNAL'?undefined:Date.now()}});
         });
@@ -279,6 +279,59 @@ try {
         await history.getByText('Chưa có lịch sử trong mục này.').waitFor();
         await toggle.click();
         await page.unroute(historyUrl);
+        const recovery=panel.locator('.local-recovery');
+        assert.equal(await recovery.count(),0);
+        const openUrl='**/api/admin/drive-backup/local-recovery';
+        const requested=[];
+        let failOpen=false;
+        await page.route(openUrl,r=>{
+          assert.equal(r.request().method(),'POST');
+          const body=r.request().postDataJSON();
+          assert.deepEqual(Object.keys(body),['source']);
+          requested.push(body.source);
+          return failOpen?r.fulfill({status:503,json:{code:'NOT_CONFIGURED'}}):r.fulfill({json:{
+            source:body.source,expires:Date.now()+90000,nonce:'67644c8e-9597-4a80-b0f5-3514b20f0e8b',proof:'b'.repeat(64)
+          }});
+        });
+        tenant='document-manage';
+        await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+        await recovery.waitFor();
+        assert.equal(requested.length,0);
+        const disk=recovery.getByRole('button',{name:'Phục hồi từ ổ D',exact:true});
+        const drive=recovery.getByRole('button',{name:'Phục hồi từ Google Drive',exact:true});
+        const open=recovery.getByRole('link',{name:'Mở trên Windows'});
+        await disk.click();
+        await open.waitFor();
+        assert.match(await open.getAttribute('href'),/^sgii-recovery:\/\/open\/disk\//);
+        assert.equal(await recovery.locator('code').innerText(),'1-Tu-o-D.cmd');
+        await page.keyboard.press('Escape');
+        assert.equal(await open.count(),0);
+        assert(await disk.evaluate(el=>el===document.activeElement));
+        await drive.click();
+        await open.waitFor();
+        assert.match(await open.getAttribute('href'),/^sgii-recovery:\/\/open\/drive\//);
+        assert.equal(await recovery.locator('code').innerText(),'2-Tu-Google-Drive.cmd');
+        for(const width of [1280,390,320]){
+          await page.setViewportSize({width,height:950});
+          await device.send('Emulation.setDeviceMetricsOverride',{width,height:950,deviceScaleFactor:1,mobile:false});
+          assert(await recovery.evaluate(el=>el.scrollWidth<=el.clientWidth+1 &&
+            [...el.querySelectorAll('.kt-btn')].every(b=>b.scrollWidth<=b.clientWidth+1 && b.offsetHeight>=44)));
+          await recovery.screenshot({path:join(out,'sgii-recovery-'+width+'.png')});
+        }
+        // The test records the browser hand-off but never starts a real desktop app.
+        await open.evaluate(el=>el.addEventListener('click',e=>e.preventDefault(),{once:true}));
+        await open.click();
+        await recovery.locator('[role=status]').filter({hasText:'nhập 1'}).waitFor();
+        assert.equal(await open.count(),0);
+        failOpen=true;
+        await disk.click();
+        await recovery.locator('[role=alert]').waitFor();
+        assert.equal(await open.count(),0);
+        assert.deepEqual(requested,['disk','drive','disk']);
+        tenant='bpnm';
+        await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+        await recovery.waitFor({state:'detached'});
+        await page.unroute(openUrl);
         await page.unroute(endpoint);
         await buttons.first().click();
       }

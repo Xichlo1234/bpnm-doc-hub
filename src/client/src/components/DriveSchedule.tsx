@@ -7,6 +7,7 @@ import { formatSystemDateTime } from '../utils/dateTime.ts';
 import { formatFileSize } from '../utils/fileSize.ts';
 import { driveStatus } from '../utils/driveStatus.ts';
 import { DriveHistory } from './DriveHistory.tsx';
+import { LocalRecovery } from './LocalRecovery.tsx';
 
 const date=(t?:number)=>t?formatSystemDateTime(new Date(t).toISOString()):'—';
 const plan=({folderUrl,frequency,weekday,time,revision,enabled,includeSource}:DriveView):DrivePreferences=>
@@ -148,6 +149,7 @@ export function DriveSchedule({monitor}:{monitor:Monitor}){
       </button>
     </header>
     <DriveSignal monitor={monitor}/>
+    {saved?.tenant==='document-manage' && <LocalRecovery/>}
     {form && saved && <>
       <p>{t.driveExplanation}</p>
       {saved.incremental && <div className="drive-increment">

@@ -878,6 +878,21 @@ export const api = {
     return res.json();
   },
 
+  async localRecovery(source:'disk'|'drive'){
+    const res=await customFetch(API_BASE+'/admin/drive-backup/local-recovery',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source}),
+      cache:'no-store',redirect:'error',signal:AbortSignal.timeout?.(10000)
+    });
+    if(!res.ok)throw Error('LOCAL_RECOVERY_UNAVAILABLE');
+    const ticket=await res.json() as Record<string,unknown>|null;
+    const now=Date.now();
+    if(ticket?.source!==source || typeof ticket.expires!=='number' || !Number.isSafeInteger(ticket.expires) ||
+       ticket.expires<=now || ticket.expires>now+120000 ||
+       typeof ticket.nonce!=='string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(ticket.nonce) ||
+       typeof ticket.proof!=='string' || !/^[a-f0-9]{64}$/.test(ticket.proof))throw Error('LOCAL_RECOVERY_INVALID');
+    return {expires:ticket.expires,href:['sgii-recovery://open',source,ticket.expires,ticket.nonce,ticket.proof].join('/')};
+  },
+
   async driveHistory(kind:import('../../../server/utils/driveHistory.ts').DriveHistoryPage['kind'],before?:number):
     Promise<import('../../../server/utils/driveHistory.ts').DriveHistoryPage> {
     const query=new URLSearchParams({kind});
