@@ -16,7 +16,9 @@ function apiRoutes(): Array<{ method: string; path: string }> {
 }
 
 // /api/branding returns only the organisation's display name from Worker vars (no database, no records).
-const PUBLIC = new Set(['GET /api/health', 'GET /api/branding', 'POST /api/auth/login', 'POST /api/auth/logout']);
+// /api/source-version publishes the public Git revision and digest only. Its
+// exact response is tested for both built tenants in google-drive/checks.mjs.
+const PUBLIC = new Set(['GET /api/health', 'GET /api/branding', 'GET /api/source-version', 'POST /api/auth/login', 'POST /api/auth/logout']);
 // Routes any signed-in user may call to change their own state
 const SELF_SERVICE = new Set(['POST /api/auth/change-password', 'PATCH /api/notifications/:id/read', 'POST /api/notifications/read-all']);
 
@@ -43,7 +45,14 @@ describe('Security regression: every API route', () => {
     expect(apiRoutes().length).toBeGreaterThan(50);
   });
 
-  it('refuses anonymous calls (except login/logout/health)', async () => {
+  it('keeps source archives private and has no public version before a build', async () => {
+    expect((await as(null, '/api/source-version')).status).toBe(404);
+    expect((await as(null, '/drive-build/test.bin')).status).toBe(404);
+    expect((await as(null, '/api/admin/drive-backup')).status).toBe(401);
+    expect((await as(null, '/api/drive-agent', send('POST', {}))).status).toBe(401);
+  });
+
+  it('refuses anonymous calls outside the explicit public endpoints', async () => {
     for (const r of apiRoutes()) {
       if (PUBLIC.has(`${r.method} ${r.path}`)) continue;
       const res = await as(null, concretePath(r.path), r.method === 'GET' ? {} : send(r.method, {}));
